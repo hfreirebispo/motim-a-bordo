@@ -79,7 +79,7 @@ small,.muted{color:var(--muted);font-size:14px}
 <div class="modal" id="modal" hidden><div class="card" id="mbox"></div></div>
 <div id="toast" hidden></div>
 <button id="snd" aria-label="Som"></button>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.18.0/dist/mqtt.min.js"></script>
 <script>
 {
 /* ================= constantes ================= */
@@ -196,35 +196,44 @@ async function dec(key,box){const pt=await CS.decrypt({name:'AES-GCM',iv:unb(box
 /* ================= banco ================= */
 let db=null;
 /* ================= rede: o celular do anfitrião guarda a partida e os outros se conectam direto nele ================= */
-const NET={peer:null,code:null,host:false,conns:new Map(),conn:null,store:{},ready:false,ls:new Set(),privSent:new Set(),retry:null};
-const PFX='motim-a-bordo-v1-';
-const PEER_OPT={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
+const NET={cli:null,code:null,host:false,store:{},ready:false,ls:new Set(),privSent:new Set(),lastPing:0,pt:null,pub:null,wd:null,sid:null};
+const TOP='motim-a-bordo/v2/';
+const BROKER='wss://broker.emqx.io:8084/mqtt';
 function netEmit(){NET.ls.forEach(f=>{try{f()}catch(e){console.warn(e)}})}
 function netApply(path,data){if(data==null)delete NET.store[path];else NET.store[path]=data;netEmit()}
-function netClose(){clearTimeout(NET.retry);try{NET.peer?.destroy()}catch(e){}Object.assign(NET,{peer:null,code:null,host:false,conn:null,store:{},ready:false,retry:null});NET.conns=new Map();NET.privSent=new Set()}
-function newPeer(id){return new Promise((res,rej)=>{let ok=false;const p=id?new Peer(id,PEER_OPT):new Peer(PEER_OPT);
- p.on('open',()=>{ok=true;res(p)});p.on('error',e=>{if(!ok){ok=true;try{p.destroy()}catch(_){}rej(e)}});
- p.on('disconnected',()=>{setTimeout(()=>{try{if(!p.destroyed&&p.disconnected)p.reconnect()}catch(e){}},1500)})})}
-async function netHost(code){netClose();let p,tries=0;
- while(true){try{p=await newPeer(PFX+code);break}catch(e){if(e?.type==='unavailable-id'&&LS.get('host:'+code)&&tries++<12){await new Promise(r=>setTimeout(r,2000));continue}throw e}}
- Object.assign(NET,{peer:p,code,host:true,store:{},ready:true});
- p.on('connection',c=>{const who=c.metadata?.pid;
-  c.on('open',()=>{NET.conns.set(c.connectionId,c);c.send({t:'all',store:NET.store})});
-  c.on('data',m=>{if(!m||typeof m!=='object')return;const own='salas/'+code+'/jog/'+who;if(m.path!==own)return;if(m.t==='set')hostSet(m.path,m.data);if(m.t==='del')hostSet(m.path,null)});
-  const drop=()=>NET.conns.delete(c.connectionId);c.on('close',drop);c.on('error',drop)})}
-function hostSet(path,data){netApply(path,data==null?null:JSON.parse(JSON.stringify(data)));for(const c of NET.conns.values())if(c.open){try{c.send({t:'up',path,data})}catch(e){}}}
-function netJoin(code){return new Promise(async(res,rej)=>{netClose();let p;try{p=await newPeer()}catch(e){return rej(e)}
- Object.assign(NET,{peer:p,code,host:false});let first=true;const fail=e=>{if(first){first=false;netClose();rej(e)}};
- const again=()=>{if(NET.peer!==p||first)return;clearTimeout(NET.retry);NET.retry=setTimeout(connect,2500)};
- const connect=()=>{if(NET.peer!==p)return;const c=p.connect(PFX+code,{reliable:true,serialization:'json',metadata:{pid}});NET.conn=c;
-  c.on('data',m=>{if(!m)return;if(m.t==='all'){NET.store=m.store||{};NET.ready=true;netEmit();if(first){first=false;res()}else{toast('Conectado de novo ao anfitrião.');if(S.mine)saveMine()}render()}
-   else if(m.t==='up')netApply(m.path,m.data)});
-  c.on('close',()=>{if(NET.conn!==c)return;NET.ready=false;netEmit();render();again()});c.on('error',()=>{})};
- p.on('error',e=>{if(e?.type==='peer-unavailable'){if(first)fail(e);else again()}});
- connect();setTimeout(()=>fail({type:'timeout'}),15000)})}
+function netClose(){clearInterval(NET.pt);clearInterval(NET.wd);clearTimeout(NET.pub);try{NET.cli?.end(true)}catch(e){}Object.assign(NET,{cli:null,code:null,host:false,store:{},ready:false,lastPing:0,pt:null,pub:null,wd:null,sid:null});NET.privSent=new Set()}
+function mqttConn(){return new Promise((res,rej)=>{const c=mqtt.connect(BROKER,{clientId:'mab_'+Math.random().toString(36).slice(2,14),clean:true,protocolVersion:5,reconnectPeriod:2000,connectTimeout:9000,keepalive:20});
+ const to=setTimeout(()=>{try{c.end(true)}catch(e){}rej({type:'net'})},12000);c.once('connect',()=>{clearTimeout(to);res(c)});c.on('error',e=>console.warn('mqtt',e?.message))})}
+function pubAll(now){clearTimeout(NET.pub);const go=()=>{const c=NET.cli;if(!c||!NET.host||!c.connected)return;c.publish(TOP+NET.code+'/dn',JSON.stringify({sid:NET.sid,store:NET.store}),{qos:1})};if(now)go();else NET.pub=setTimeout(go,120)}
+function hostAlive(c,code,ms){return new Promise(r=>{const t=TOP+code+'/ping';let seen=false;const h=tp=>{if(tp===t)seen=true};c.on('message',h);c.subscribe(t,{qos:0});setTimeout(()=>{c.removeListener('message',h);c.unsubscribe(t);r(seen)},ms)})}
+async function netHost(code,fresh){netClose();const c=await mqttConn();
+ if(await hostAlive(c,code,fresh?2500:2200)){try{c.end(true)}catch(e){}throw{type:'unavailable-id'}}
+ Object.assign(NET,{cli:c,code,host:true,store:{},ready:true,sid:Math.random().toString(36).slice(2,10)});
+ const up=TOP+code+'/up';c.subscribe(up,{qos:1});
+ c.on('message',(t,b)=>{if(t!==up||NET.cli!==c)return;let m;try{m=JSON.parse(b)}catch(e){return}if(!m||typeof m!=='object')return;
+  if(m.t==='hi'){pubAll(true);return}
+  if(m.path!=='salas/'+code+'/jog/'+m.pid)return;if(m.t==='set')hostSet(m.path,m.data);if(m.t==='del')hostSet(m.path,null)});
+ c.on('connect',()=>{if(NET.cli===c)pubAll(true)});
+ const ping=()=>{if(NET.cli===c&&c.connected)c.publish(TOP+code+'/ping',NET.sid,{qos:0})};ping();NET.pt=setInterval(ping,2000)}
+function hostSet(path,data){netApply(path,data==null?null:JSON.parse(JSON.stringify(data)));pubAll()}
+function netJoin(code){return new Promise(async(res,rej)=>{netClose();let c;try{c=await mqttConn()}catch(e){return rej(e)}
+ Object.assign(NET,{cli:c,code,host:false,sid:null});let first=true,pinged=false;
+ const fail=e=>{if(first){first=false;netClose();rej(e)}};
+ const tD=TOP+code+'/dn',tP=TOP+code+'/ping',hi=()=>{if(NET.cli===c&&c.connected)c.publish(TOP+code+'/up',JSON.stringify({t:'hi',pid}),{qos:1})};
+ c.on('message',(t,b)=>{if(NET.cli!==c)return;
+  if(t===tD){let m;try{m=JSON.parse(b)}catch(e){return}NET.store=m?.store||{};NET.lastPing=Date.now();
+   const newHost=NET.sid&&m.sid&&m.sid!==NET.sid;NET.sid=m.sid||NET.sid;
+   if(first){first=false;NET.ready=true;netEmit();res();return}
+   if(!NET.ready){NET.ready=true;toast('Conectado de novo ao anfitrião.')}netEmit();if(newHost&&S.mine)saveMine();render()}
+  else if(t===tP){pinged=true;NET.lastPing=Date.now();const sid=String(b);if(!first&&(!NET.ready||sid!==NET.sid))hi()}});
+ c.on('connect',()=>{if(NET.cli===c&&!first)hi()});
+ c.subscribe([tD,tP],{qos:1},()=>hi());
+ const rehi=setInterval(()=>{if(first&&NET.cli===c)hi();else clearInterval(rehi)},3000);
+ NET.wd=setInterval(()=>{if(NET.cli!==c)return;if(!first&&NET.ready&&Date.now()-NET.lastPing>9000){NET.ready=false;netEmit();render()}},1500);
+ setTimeout(()=>fail({type:pinged?'net':'timeout'}),10000)})}
 function netOpen(code){return LS.get('host:'+code)?netHost(code):netJoin(code)}
 const snap=path=>{const d=NET.store[path];return{exists:d!=null,data:()=>d==null?d:JSON.parse(JSON.stringify(d)),metadata:{fromCache:!NET.ready}}};
-const netSend=m=>{if(NET.host){hostSet(m.path,m.t==='set'?m.data:null);return Promise.resolve()}if(!NET.conn?.open||!NET.ready)return Promise.reject({code:'unavailable'});NET.conn.send(m);return Promise.resolve()};
+const netSend=m=>{if(NET.host){hostSet(m.path,m.t==='set'?m.data:null);return Promise.resolve()}if(!NET.cli?.connected||!NET.ready)return Promise.reject({code:'unavailable'});NET.cli.publish(TOP+NET.code+'/up',JSON.stringify({...m,pid}),{qos:1});return Promise.resolve()};
 const NETDB={doc:path=>({get:async()=>snap(path),set:data=>netSend({t:'set',path,data}),delete:()=>netSend({t:'del',path}),
   onSnapshot(cb){let last;const g=()=>{const j=NET.ready+JSON.stringify(NET.store[path]??null);if(j!==last){last=j;cb(snap(path))}};NET.ls.add(g);g();return()=>NET.ls.delete(g)}}),
  collection:path=>({onSnapshot(cb){const pre=path+'/';let last;const g=()=>{const ks=Object.keys(NET.store).filter(k=>k.startsWith(pre)&&!k.slice(pre.length).includes('/')).sort();const j=JSON.stringify(ks.map(k=>[k,NET.store[k]]));if(j!==last){last=j;cb({docs:ks.map(k=>({id:k.slice(pre.length),data:()=>JSON.parse(JSON.stringify(NET.store[k]))}))})}};NET.ls.add(g);g();return()=>NET.ls.delete(g)}})};
@@ -299,14 +308,14 @@ const saveH=()=>{if(H)LS.set('host:'+S.code,H)};
 function hput(){saveH();return put(salaP(S.code),H.sala)}
 const CFG0={dis:true,ven:true,cov:true,m:1,vig:true,med:true,ime:false,cap:false,pap:false,rev:true,mt:120,cd:30,t:4,sc:60,rt:45};
 async function createSala(name){
- let code;for(let i=0;;i++){code=rid(4);try{await netHost(code);break}catch(e){if(e?.type!=='unavailable-id'||i>4){toast('Não consegui abrir a sala. Verifique a internet.');return}}}
+ let code;for(let i=0;;i++){code=rid(4);try{await netHost(code,true);break}catch(e){if(e?.type!=='unavailable-id'||i>4){toast('Não consegui abrir a sala. Verifique a internet.');return}}}
  const kp=await genKP();
  H={kp,g:1,sala:{host:pid,hostPub:kp.pub,phase:'lobby',g:1,cfg:{...CFG0},created:Date.now()}};
  LS.set('host:'+code,H);
  await put(salaP(code),H.sala);
  await joinSala(code,name)}
 async function joinSala(code,name){
- if(NET.code!==code){try{await netOpen(code)}catch(e){toast(e?.type==='peer-unavailable'||e?.type==='timeout'?'Não achei essa sala. Confira o código e veja se o anfitrião está com o jogo aberto.':'Não consegui conectar. Verifique a internet.');return}}
+ if(NET.code!==code){try{await netOpen(code)}catch(e){toast(e?.type==='timeout'?'Não achei essa sala. Confira o código e veja se o anfitrião está com o jogo aberto na tela.':'Não consegui conectar. Verifique a internet.');return}}
  const s=await db.doc(salaP(code)).get();
  if(!s.exists){toast('Não achei essa sala. Confira o código.');return}
  await enterSala(code);
@@ -428,14 +437,14 @@ V.home=()=>`<div class="hero"><h1>Motim a bordo</h1><p>Todos na mesma mesa, cada
  <button id="b-new" ${S.dbs!=='ok'?'disabled':''}>Criar sala</button>
  <button class="alt" id="b-join" ${S.dbs!=='ok'?'disabled':''}>Entrar numa sala</button>
  <button class="ghost" id="b-rules">Como jogar</button>
- <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona melhor com todo mundo no mesmo Wi-Fi.</p></main>`;
+ <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p></main>`;
 const dbNote=()=>S.dbs==='none'?'<div class="warn"><b>Sem conexão.</b><br>Não consegui carregar a parte de rede do jogo. Verifique a internet e recarregue a página.</div>':'';
 V.form=()=>{const c=S.form==='create';return`<main class="stack"><div class="top"><h2>${c?'Criar sala':'Entrar'}</h2><button class="ghost" data-go="home">Voltar</button></div>
 ${c?'':`<div><label for="code">Código da sala</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••"></div>`}
 <div><label for="nm">Seu nome</label><input id="nm" maxlength="14" autocomplete="off" value="${esc(LS.get('name','')||'')}"></div>
 <button id="b-go">${c?'Criar e entrar':'Entrar'}</button></main>`};
 V.rules=()=>`<main class="stack rules"><div class="top"><h2>Como jogar</h2><button class="ghost" data-go="home">Voltar</button></div>
-<div class="card"><h3>Antes</h3><p>Quem cria a sala vira o anfitrião: o celular dele comanda a partida, então ele deve ficar com esta página aberta e a tela ligada. Os outros abrem o mesmo link e entram com o código de 4 letras. Os celulares se conectam direto no celular do anfitrião pela internet; se o anfitrião fechar a página, a partida pausa até ele voltar.</p>
+<div class="card"><h3>Antes</h3><p>Quem cria a sala vira o anfitrião: o celular dele comanda a partida, então ele deve ficar com esta página aberta e a tela ligada. Os outros abrem o mesmo link e entram com o código de 4 letras. O celular do anfitrião comanda a partida: se ele fechar a página ou bloquear a tela, a partida pausa até ele voltar.</p>
 <h3>Papéis</h3>${Object.values(ROLES).map(r=>`<p><b style="color:${r.c}">${r.n}.</b> ${r.d}</p>`).join('')}
 <h3>O navio</h3><p>O navio tem 8 salas: Gávea, Timão, Convés, Proa, Cabine, Cozinha, Paiol e Porão. Toque numa sala vizinha no mapa para andar. São 16 tarefas, duas em cada sala, com 9 tipos de minijogo (segurar, ordem dos números, rumo da bússola, balde, puxar a rede, sinais de bandeira, parar na faixa, contar e esfregar). Cada tarefa fica numa sala, e você vê quem está na mesma sala que você. Todo mundo começa no Convés, e volta para lá depois de cada reunião.</p>
 <h3>Na viagem</h3><p>Todos ficam na mesa mexendo no celular ao mesmo tempo, andando pelo navio e fazendo minitarefas. Amotinados só atacam quem está na mesma sala, e quem mais estiver ali vê o ataque. Amotinados também usam escotilhas secretas entre Cabine, Proa e Porão. Quem é atacado recebe um aviso secreto e fica quieto.</p><p><b>Sabotagens:</b> uma de cada vez, com recarga dividida entre os amotinados. Três delas afundam o navio se ninguém resolver a tempo, e aí os amotinados vencem:</p><p>• <b>Rombo no casco:</b> duas pessoas diferentes precisam ir ao Porão tapar.<br>• <b>Leme travado:</b> uma pessoa no Timão e outra na Proa precisam destravar.<br>• <b>Fogo no Paiol:</b> alguém enche um balde no Porão e joga a água no Paiol.</p><p>Duas atrapalham sem afundar:</p><p>• <b>Neblina:</b> tarefas e pessoas somem de vista até alguém acender a lanterna na Gávea.<br>• <b>Portas trancadas:</b> a sala onde o amotinado está fica trancada por 25 segundos. Ninguém entra nem sai.</p><p>Durante uma sabotagem ninguém toca o sino.</p><p><b>Corpos:</b> o corpo fica na sala do ataque. Quem passar por lá pode reportar e chamar uma reunião. Se ninguém achar, depois de uns 2 minutos o navio chama a reunião sozinho. <b>Sino:</b> fica no Convés; cada um pode tocar uma vez por partida.</p>
@@ -636,7 +645,7 @@ function task(i){const ti=S.priv.tasks[i],d=TASKS[ti];
 /* ================= início ================= */
 window.claude?.hot?.snapshot?.(()=>({v:S.v==='sala'?'home':S.v,form:S.form}));
 function start(d){if(d?.v&&V[d.v]){S.v=d.v;S.form=d.form}render();
- if(!window.Peer){S.dbs='none';render();return}
+ if(!window.mqtt){S.dbs='none';render();return}
  db=NETDB;S.dbs='ok';render();const cur=LS.get('cur');
  if(cur)netOpen(cur).then(()=>enterSala(cur)).catch(()=>{LS.del('cur');toast('A sala anterior não está mais aberta.');render()})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
