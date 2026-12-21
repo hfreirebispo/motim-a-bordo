@@ -42,6 +42,10 @@ small,.muted{color:var(--muted);font-size:14px}
 .top button{width:auto;min-height:44px;font-size:15px}
 .chip{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:999px;background:var(--card);border:2px solid var(--line);font-weight:700;max-width:100%}
 .chip i{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid #0003}
+.av{display:inline-block;width:36px;height:36px;border-radius:50%;flex:none;overflow:hidden;border:3px solid;background:#0b2a3a;line-height:0}.av svg{width:100%;height:100%;display:block}
+.chip .av{width:34px;height:34px;border-width:3px}.chip.dead .av{filter:grayscale(1);opacity:.6}
+.pirs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}.pirs button{padding:4px;min-height:0;background:var(--card);border:3px solid var(--line);border-radius:16px;line-height:0}.pirs button.sel{border-color:var(--gold,#e8b43a);background:#e8b43a33}.pirs svg{width:100%;height:auto;border-radius:12px;background:#0b2a3a}
+.vote .av{width:40px;height:40px}
 .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .dead{opacity:.45;text-decoration:line-through}
@@ -288,7 +292,7 @@ function onPl(){const n=lobbyList().length;if(S.sala?.phase==='lobby'&&S.nPl!=nu
 async function onPriv(box){S.privBox=box;
  if(!box||!S.hk){S.priv=null;render();return}
  let p;try{p=await dec(S.hk,box)}catch(e){return}
- const old=S.priv;S.priv=p;const mb0=$('mbox').innerHTML;
+ const old=S.priv;S.priv=p;if(p.dead&&S.mine&&S.mine.dl?.g!==p.g){S.mine.dl={r:S.mine.loc||'conves',g:p.g};saveMine()}const mb0=$('mbox').innerHTML;
  if(old&&old.g===p.g){
   if(p.dead&&!old.dead&&p.how==='preso'){buzz([300,100,300]);ask('O Imediato te prendeu','<p>Você foi descoberto e cai no mar. Fique quieto até a próxima reunião. Fantasmas ainda podem sabotar.</p>',[['Entendi',null]])}
   if(p.dead&&!old.dead&&p.how==='erro'){buzz([300,100,300]);ask('Prisão errada','<p>Você prendeu um inocente e foi jogado ao mar no lugar dele. Fique quieto até a próxima reunião; suas tarefas ainda ajudam.</p>',[['Entendi',null]])}
@@ -304,7 +308,53 @@ async function onPriv(box){S.privBox=box;
 const isHost=()=>S.sala&&S.sala.host===pid&&H&&H.kp;
 const nm=id=>(S.sala?.names?.[id])||S.pl[id]?.name||'Alguém';
 const col=id=>{const o=S.sala?.order||[];const i=o.indexOf(id);if(i>=0)return COLORS[i%15];const l=lobbyList().indexOf(id);return COLORS[Math.max(0,l)%15]};
-const chip=(id,cls='')=>`<span class="chip ${cls}"><i style="background:${col(id)}"></i><span>${esc(nm(id))}${id===pid?' (você)':''}</span></span>`;
+/* ================= piratas (desenhos originais) ================= */
+const PIRS=[
+ {n:'Barba Negra',s:'#f1c7a1',h:1,c:'#1d1d24',r:'#2b1a10',b:1,e:1,t:'#3b2a20'},
+ {n:'Caolho',s:'#a8693f',h:2,c:'#c8372d',r:'#111',b:2,p:1,e:1,t:'#f0ece0',st:1},
+ {n:'Capitã Vela',s:'#d9a070',h:3,c:'#2a2a6a',r:'#6b3a1a',L:1,e:1,t:'#23324a'},
+ {n:'Ruiva',s:'#f6d6bd',h:4,c:'#2b6cb0',r:'#c0392b',L:1,e:1,t:'#5a1d1d'},
+ {n:'Dente de Ouro',s:'#6e4224',h:0,r:'#111',b:3,e:1,x:3,t:'#efe6cf',st:1},
+ {n:'Louro',s:'#f1c7a1',h:2,c:'#2f6f3a',r:'#d8b25a',x:1,t:'#2d3b2a'},
+ {n:'Vigia Sombria',s:'#a8693f',h:1,c:'#5a2a1a',r:'#222',L:1,p:1,e:1,t:'#3b2a20'},
+ {n:'Velho Lobo',s:'#d9a070',h:0,r:'#9a9a9a',b:1,x:2,t:'#4a4a4a',bald:1},
+ {n:'Almirante',s:'#f6d6bd',h:3,c:'#7a1f2b',r:'#3a2412',b:2,e:1,t:'#efe6cf',st:1},
+ {n:'Gaivota',s:'#6e4224',h:4,c:'#e8b43a',r:'#111',L:1,e:1,x:1,t:'#23324a'},
+ {n:'Tubarão',s:'#f1c7a1',h:2,c:'#1aa3a3',r:'#5a3a1a',b:3,p:1,t:'#5a1d1d'},
+ {n:'Cachos',s:'#a8693f',h:0,r:'#4a2a12',L:2,e:1,x:3,t:'#2d3b2a'}];
+const pirC={};
+function pirSVG(k){k=((k|0)%PIRS.length+PIRS.length)%PIRS.length;if(pirC[k])return pirC[k];const P=PIRS[k],o=[];const S_=P.s,R_=P.r;
+ o.push('<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">');
+ if(P.L===1)o.push(`<path d="M17 30 Q14 50 20 56 L44 56 Q50 50 47 30Z" fill="${R_}"/>`);
+ if(P.L===2)o.push(`<g fill="${R_}"><circle cx="18" cy="30" r="7"/><circle cx="46" cy="30" r="7"/><circle cx="17" cy="41" r="7"/><circle cx="47" cy="41" r="7"/><circle cx="20" cy="51" r="6"/><circle cx="44" cy="51" r="6"/></g>`);
+ o.push(`<path d="M8 66 C10 51 21 47 32 47 C43 47 54 51 56 66Z" fill="${P.t}"/>`);
+ if(P.st)o.push(`<path d="M13 55 H51 M10 61 H54" stroke="#1d3a6a" stroke-width="3"/>`);
+ o.push(`<path d="M26 47 L32 54 L38 47Z" fill="${S_}"/><rect x="27" y="40" width="10" height="9" fill="${S_}"/>`);
+ o.push(`<circle cx="19" cy="33" r="3.2" fill="${S_}"/><circle cx="45" cy="33" r="3.2" fill="${S_}"/>`);
+ o.push(`<ellipse cx="32" cy="32" rx="13" ry="15" fill="${S_}"/>`);
+ if(P.e)o.push(`<circle cx="45.5" cy="37.5" r="2.2" fill="none" stroke="#f2c14e" stroke-width="1.4"/>`);
+ if(P.h===0&&!P.bald)o.push(`<path d="M19 29 Q18 15 32 15 Q46 15 45 29 Q42 21 32 21 Q24 21 19 29Z" fill="${R_}"/>`);
+ if(P.h===0&&P.bald)o.push(`<path d="M19 30 Q19 24 22 22 Q21 28 22 31Z M45 30 Q45 24 42 22 Q43 28 42 31Z" fill="${R_}"/>`);
+ if(P.L===2)o.push(`<g fill="${R_}"><circle cx="24" cy="18" r="6"/><circle cx="32" cy="15" r="6"/><circle cx="40" cy="18" r="6"/><circle cx="20" cy="23" r="5"/><circle cx="44" cy="23" r="5"/></g>`);
+ o.push(`<path d="M24 27.5 Q27 26 30 27.5 M34 27.5 Q37 26 40 27.5" stroke="${P.bald||P.h?'#3a2412':R_}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`);
+ o.push(`<circle cx="27" cy="31.5" r="1.9" fill="#1b1b1b"/>`);
+ if(P.p)o.push(`<path d="M19 25 L45 34" stroke="#111" stroke-width="1.4"/><ellipse cx="37" cy="31.5" rx="4.2" ry="3.6" fill="#111"/>`);else o.push(`<circle cx="37" cy="31.5" r="1.9" fill="#1b1b1b"/>`);
+ o.push(`<path d="M32 32 Q30 37 33 37.5" stroke="#0003" stroke-width="1.6" fill="none" stroke-linecap="round"/>`);
+ if(P.x===2)o.push(`<path d="M38 35 L43 41 M39.5 39 L42 37" stroke="#9c4a3f" stroke-width="1.3"/>`);
+ if(P.b===1)o.push(`<path d="M19 33 Q18 51 32 53 Q46 51 45 33 Q43 43 32 43 Q21 43 19 33Z" fill="${R_}"/>`);
+ if(P.b===3)o.push(`<path d="M28 43 Q32 52 36 43Z" fill="${R_}"/>`);
+ if(P.b===1||P.b===2)o.push(`<path d="M24 40 Q32 35 40 40 Q36 38.5 32 39 Q28 38.5 24 40Z" fill="${R_}" stroke="${R_}" stroke-width="1.5"/>`);
+ o.push(`<path d="M28.5 41.5 Q32 44 35.5 41.5" stroke="#5a2a1a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`);
+ if(P.x===3)o.push(`<rect x="32.5" y="41.8" width="2.2" height="2" rx=".4" fill="#f2c14e"/>`);
+ if(P.h===1)o.push(`<path d="M20 22 Q22 7 32 7 Q42 7 44 22Z" fill="${P.c}"/><path d="M10 25 Q32 12 54 25 Q46 19 32 21 Q18 19 10 25Z" fill="${P.c}" stroke="#d9a441" stroke-width="1.4"/>`);
+ if(P.h===2)o.push(`<path d="M18.5 28 Q18 13 32 13 Q46 13 45.5 28 Q32 21 18.5 28Z" fill="${P.c}"/><circle cx="26" cy="19" r="1.3" fill="#fff8"/><circle cx="33" cy="16.5" r="1.3" fill="#fff8"/><circle cx="39" cy="20" r="1.3" fill="#fff8"/><path d="M44 23 L54 20 L50 26 L55 31 L44 27Z" fill="${P.c}"/>`);
+ if(P.h===3)o.push(`<path d="M19 22 Q19 6 32 6 Q45 6 45 22Z" fill="${P.c}"/><ellipse cx="32" cy="22" rx="21" ry="4.5" fill="${P.c}"/><path d="M20 19 H44" stroke="#d9a441" stroke-width="2.2"/><path d="M39 12 Q50 0 57 5 Q49 6 42 16Z" fill="#f4efe2"/><circle cx="32" cy="13" r="2.4" fill="#f4efe2"/>`);
+ if(P.h===4)o.push(`<path d="M18 29 Q16 12 32 12 Q48 12 46 29 Q44 20 32 19 Q20 20 18 29Z" fill="${P.c}"/><path d="M45 18 Q53 22 50 30" stroke="${P.c}" stroke-width="4" fill="none" stroke-linecap="round"/>`);
+ if(P.x===1)o.push(`<g><ellipse cx="11" cy="51" rx="5" ry="8" fill="#2f9e44"/><circle cx="12" cy="42" r="4.2" fill="#2f9e44"/><path d="M15 41 Q19 42 16 45Z" fill="#f08c00"/><circle cx="12.5" cy="41" r="1" fill="#111"/><path d="M8 55 L6 62 L11 58Z" fill="#c92a2a"/></g>`);
+ o.push('</svg>');return pirC[k]=o.join('')}
+const avIdx=id=>{const a=S.pl[id]?.av;if(Number.isInteger(a))return a;const o=S.sala?.order||[];const i=o.indexOf(id);return i>=0?i:Math.max(0,lobbyList().indexOf(id))};
+const av=id=>`<i class="av" style="border-color:${col(id)};background:#0b2a3a">${pirSVG(avIdx(id))}</i>`;
+const chip=(id,cls='')=>`<span class="chip ${cls}">${av(id)}<span>${esc(nm(id))}${id===pid?' (você)':''}</span></span>`;
 const lobbyList=()=>Object.keys(S.pl).filter(k=>S.pl[k].pub&&S.pl[k].name).sort((a,b)=>(S.pl[a].t||0)-(S.pl[b].t||0));
 const aliveP=id=>S.sala?.alive?.[id]!==false;
 /* ================= anfitrião ================= */
@@ -325,7 +375,7 @@ async function joinSala(code,name){
  const s=await db.doc(salaP(code)).get();
  if(!s.exists){toast('Não achei essa sala. Confira o código.');return}
  await enterSala(code);
- S.mine={name,pub:S.kp.pub,t:S.mine?.t||Date.now(),g:s.data().g,done:[],vote:null,bell:0,act:null};
+ S.mine={name,pub:S.kp.pub,t:S.mine?.t||Date.now(),g:s.data().g,done:[],vote:null,bell:0,act:null,...(Number.isInteger(S.mine?.av)?{av:S.mine.av}:{})};
  await saveMine();render()}
 function hostKey(id){const p=S.pl[id];return p?.pub?shared(H.kp.priv,p.pub):null}
 async function writePriv(id,extra){const k=await hostKey(id);if(!k)return;
@@ -443,7 +493,7 @@ V.home=()=>`<div class="hero"><h1>Motim a bordo</h1><p>Todos na mesma mesa, cada
  <button id="b-new" ${S.dbs!=='ok'?'disabled':''}>Criar sala</button>
  <button class="alt" id="b-join" ${S.dbs!=='ok'?'disabled':''}>Entrar numa sala</button>
  <button class="ghost" id="b-rules">Como jogar</button>
- <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p><p class="muted" style="font-size:12px;opacity:.6">Versão 3</p></main>`;
+ <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p><p class="muted" style="font-size:12px;opacity:.6">Versão 4</p></main>`;
 const dbNote=()=>S.dbs==='none'?'<div class="warn"><b>Sem conexão.</b><br>Não consegui carregar a parte de rede do jogo. Verifique a internet e recarregue a página.</div>':'';
 V.form=()=>{const c=S.form==='create';return`<main class="stack"><div class="top"><h2>${c?'Criar sala':'Entrar'}</h2><button class="ghost" data-go="home">Voltar</button></div>
 ${c?'':`<div><label for="code">Código da sala</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••" value="${esc(PRECODE)}"></div>`}
@@ -469,6 +519,7 @@ P.lobby=()=>{const s=S.sala,ids=lobbyList(),host=s.host===pid,c=s.cfg,me=S.mine&
  return`<main class="stack"><div class="top"><h2>Saguão</h2><button class="ghost" id="b-leave">Sair</button></div>
 <div class="card" style="text-align:center"><div class="muted">Código da sala</div><div class="big">${esc(S.code)}</div><p class="muted" style="margin:0">Os amigos abrem o link, tocam em Entrar numa sala e digitam este código.</p><button id="b-share" class="ghost" style="margin-top:12px;width:100%">Convidar amigos</button>${NET.host?'<p class="muted" style="margin:10px 0 0"><b>Deixe esta tela aberta.</b> Depois de mandar o convite, volte para o jogo: com ele fechado no seu celular, ninguém consegue entrar.</p>':''}</div>
 <div class="card stack"><h3>A bordo (${ids.length})</h3><div class="chips">${ids.map(i=>chip(i)).join('')||'<span class="muted">Ninguém ainda.</span>'}</div>${me?'':'<p class="muted">Entrando…</p>'}</div>
+${me?`<div class="card stack"><h3>Seu pirata</h3><div class="pirs">${PIRS.map((P,k)=>`<button class="${avIdx(pid)===k?'sel':''}" data-av="${k}" aria-label="${esc(P.n)}" title="${esc(P.n)}">${pirSVG(k)}</button>`).join('')}</div><p class="muted" style="margin:0">${esc(PIRS[avIdx(pid)].n)}</p></div>`:''}
 ${host?`<div class="card">${st('m','Amotinados',1,1,3)}${st('t','Tarefas por pessoa',1,2,8)}${st('mt','Tempo de reunião',30,60,300,'s')}${st('cd','Recarga do ataque',10,10,90,'s')}${st('sc','Recarga da sabotagem',15,30,180,'s')}${st('rt','Tempo para salvar o navio',5,20,90,'s')}
 ${[['vig','Vigia','espia se alguém é amotinado'],['med','Médico de bordo','protege uma pessoa por rodada'],['ime','Imediato','prende alguém uma vez, com risco'],['cap','Capelão','descobre o papel de quem morreu']].map(([k,l,d])=>`<label class="tog"><span>${l} <small>(${d})</small></span><input type="checkbox" data-ck="${k}" ${c[k]?'checked':''}></label>`).join('')}
 <h3 style="margin:14px 0 4px">Papéis dos amotinados</h3><p class="muted" style="margin:0 0 6px">Cada amotinado recebe um destes, se estiver ligado.</p>
@@ -494,7 +545,12 @@ ${fog?'<div class="card" style="text-align:center;background:#9aa7ad;color:#1d2a
 </main>`};
 function mapCard(){const s=S.sala,loc=S.mine?.loc||'conves',dead=S.priv?.dead,fog=s.sab?.k==='neblina',adj=dead?Object.keys(ROOMS).filter(r=>r!==loc):ADJ[loc];
  const bodyIds=(s.bodies||[]).map(b=>b.id),here=fog?[]:s.order.filter(i=>i!==pid&&aliveP(i)&&!bodyIds.includes(i)&&S.pl[i]?.loc===loc&&S.pl[i]?.round===S.mine?.round),bodies=fog?[]:(s.bodies||[]).filter(b=>b.room===loc&&b.id!==pid);
- const svg=`<svg viewBox="0 0 356 208" style="width:100%;display:block" role="group" aria-label="Mapa do navio"><path d="M14 42H300L350 75L300 108L270 206H82L34 160L14 108Z" fill="#6b3d1f"/><path d="M180 38V46" stroke="#3b2414" stroke-width="6"/>${Object.entries(ROOMS).map(([k,r])=>{const sb=s.sab,lock=sb?.k==='portas'&&sb.room===k,burn=sb?.k==='fogo'&&k==='paiol',cur=k===loc,can=adj.includes(k)&&(dead||!(sb?.k==='portas'&&(lock||loc===sb.room)));return`<g ${can?`data-room="${k}" role="button" tabindex="0" aria-label="Ir para ${r.n}" style="cursor:pointer"`:''}><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="7" fill="${cur?'#e8b43a':burn?'#c8572d':can?'#1d6a80':'#3b5560'}" stroke="${lock?'#ff6b5e':cur?'#fff':can?'#9fd3e0':'#2a3d45'}" stroke-width="${lock?4:cur?3:1.5}" ${lock?'stroke-dasharray="6 4"':''}/><text x="${r.x+r.w/2}" y="${r.y+r.h/2+5}" text-anchor="middle" font-size="13" font-weight="800" fill="${cur?'#2a1d10':can?'#fff':'#9fb2b9'}" font-family="Nunito,sans-serif">${r.n}</text></g>`}).join('')}</svg>`;
+ const where=i=>{const P=S.pl[i];if(!P)return null;if(P.dl?.g===s.g)return P.dl.r;return P.round===S.mine?.round||i===pid?P.loc||'conves':null};
+ const inRoom={};if(!fog)for(const i of s.order){if(!aliveP(i))continue;const r=where(i);if(r&&ROOMS[r])(inRoom[r]=inRoom[r]||[]).push(i)}
+ const pin=(i,x,y,z)=>`<g transform="translate(${x},${y}) scale(${z/64})" clip-path="url(#pc)"><circle cx="32" cy="32" r="32" fill="#0b2a3a"/>${pirSVG(avIdx(i)).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g><circle cx="${x+z/2}" cy="${y+z/2}" r="${z/2}" fill="none" stroke="${col(i)}" stroke-width="2.2"/>`;
+ const pins=(k,r)=>{const L=inRoom[k]||[];if(!L.length)return'';const z=Math.min(26,r.h-16),max=Math.max(1,Math.floor((r.w-4)/(z+1))),sh=L.length>max?L.slice(0,max-1):L;const tw=(sh.length+(L.length>sh.length?1:0))*(z+1)-1;let x=r.x+(r.w-tw)/2;const y=r.y+r.h-z-3;
+  return sh.map(i=>{const o=pin(i,x,y,z);x+=z+1;return o}).join('')+(L.length>sh.length?`<circle cx="${x+z/2}" cy="${y+z/2}" r="${z/2}" fill="#0b2a3a"/><text x="${x+z/2}" y="${y+z/2+4}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="Nunito,sans-serif">+${L.length-sh.length}</text>`:'')};
+ const svg=`<svg viewBox="0 0 356 208" style="width:100%;display:block" role="group" aria-label="Mapa do navio"><defs><clipPath id="pc"><circle cx="32" cy="32" r="32"/></clipPath></defs><path d="M14 42H300L350 75L300 108L270 206H82L34 160L14 108Z" fill="#6b3d1f"/><path d="M180 38V46" stroke="#3b2414" stroke-width="6"/>${Object.entries(ROOMS).map(([k,r])=>{const sb=s.sab,lock=sb?.k==='portas'&&sb.room===k,burn=sb?.k==='fogo'&&k==='paiol',cur=k===loc,can=adj.includes(k)&&(dead||!(sb?.k==='portas'&&(lock||loc===sb.room)));return`<g ${can?`data-room="${k}" role="button" tabindex="0" aria-label="Ir para ${r.n}" style="cursor:pointer"`:''}><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="7" fill="${cur?'#e8b43a':burn?'#c8572d':can?'#1d6a80':'#3b5560'}" stroke="${lock?'#ff6b5e':cur?'#fff':can?'#9fd3e0':'#2a3d45'}" stroke-width="${lock?4:cur?3:1.5}" ${lock?'stroke-dasharray="6 4"':''}/><text x="${r.x+r.w/2}" y="${inRoom[k]?r.y+13:r.y+r.h/2+5}" text-anchor="middle" font-size="${inRoom[k]?11:13}" font-weight="800" fill="${cur?'#2a1d10':can?'#fff':'#9fb2b9'}" font-family="Nunito,sans-serif">${r.n}</text>${pins(k,r)}</g>`}).join('')}</svg>`;
  return`<div class="card stack" style="padding:12px">${svg}
  <div class="row" style="justify-content:space-between;flex-wrap:wrap"><b style="flex:none">Você está ${em(loc)}</b><span class="muted" style="flex:none">${dead?'Fantasmas atravessam paredes':'Toque numa sala vizinha'}</span></div>
  ${fog?'<p class="muted" style="margin:0">Neblina: não dá para ver quem está aqui.</p>':`<div><small>Aqui com você:</small> <div class="chips">${here.map(i=>chip(i)).join('')||'<span class="muted">ninguém</span>'}</div></div>`}
@@ -533,7 +589,7 @@ ${(m.lost||[]).length?`<div class="card stack"><b>Sumiram sem deixar rastro:</b>
 ${m.found.length?`<div class="card stack"><b>Foram jogados ao mar:</b><div class="chips">${m.found.map(i=>chip(i,'dead')).join('')}</div></div>`:(m.lost||[]).length?'':'<p class="muted" style="text-align:center">Ninguém sumiu… ainda.</p>'}
 <div class="timer" data-ends="${m.ends}">${fmt(Math.max(0,Math.ceil((m.ends-Date.now())/1000)))}</div>
 ${me?'<h3>Quem anda na prancha?</h3>':'<div class="banner sea">Fantasmas não falam nem votam.</div>'}
-<div class="stack">${alive.map(i=>`<button class="vote ${my===i?'sel':''}" data-vote="${i}" ${me?'':'disabled'}><i style="background:${col(i)}"></i><span>${esc(nm(i))}${i===pid?' (você)':''}</span>${S.pl[i]?.vote?.m===m.id?'<small>votou</small>':''}</button>`).join('')}
+<div class="stack">${alive.map(i=>`<button class="vote ${my===i?'sel':''}" data-vote="${i}" ${me?'':'disabled'}>${av(i)}<span>${esc(nm(i))}${i===pid?' (você)':''}</span>${S.pl[i]?.vote?.m===m.id?'<small>votou</small>':''}</button>`).join('')}
 <button class="ghost ${my==='skip'?'sel':''}" data-vote="skip" ${me?'':'disabled'}>Pular votação</button></div></main>`};
 P.res=()=>{const s=S.sala,r=s.res;
  return`<main class="stack"><div class="banner ${r.out?'':'sea'}"><h1>${r.out?esc(nm(r.out))+' andou na prancha':'Ninguém saiu'}</h1>
@@ -557,6 +613,7 @@ function bind(){
  on('b-go',async e=>{const n=$('nm').value.trim();if(!n){toast('Escreva seu nome.');return}LS.set('name',n);e.target.disabled=true;
   try{if(S.form==='create')await createSala(n);else{const c=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4){toast('O código tem 4 letras.');e.target.disabled=false;return}await joinSala(c,n)}}catch(err){dbFail(err)}if($('b-go'))$('b-go').disabled=false});
  on('b-leave',()=>ask('Sair da sala?',S.sala?.phase==='lobby'||!S.sala?'<p>Você sai do saguão.</p>':'<p>Se você sair no meio da partida, pode voltar entrando de novo com o mesmo código neste celular.</p>',[['Sair',async()=>{if(S.sala?.phase==='lobby'&&db&&S.code&&S.sala.host!==pid){try{await db.doc(jogP(S.code,pid)).delete()}catch(e){}}leave()}],['Ficar',null,'ghost']]));
+ app.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{if(!S.mine)return;S.mine.av=+b.dataset.av;play('click');saveMine();render()});
  app.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{const[k,d,mn,mx]=b.dataset.cf.split(',');const c=H.sala.cfg;c[k]=Math.max(+mn,Math.min(+mx,c[k]+ +d));hput()});
  app.querySelectorAll('[data-ck]').forEach(b=>b.onchange=()=>{H.sala.cfg[b.dataset.ck]=b.checked;hput()});
  on('b-start',async e=>{e.target.disabled=true;await hostStart()});
@@ -585,12 +642,12 @@ function move(r,hatch){const l=S.mine?.loc;if(!ROOMS[r]||r===l||Date.now()-lastM
  lastMove=Date.now();S.mine.loc=r;saveMine();play('step');render()}
 function act(a){const s=S.sala,bodyIds=(s.bodies||[]).map(b=>b.id),near=a==='kill'||a==='arrest',others=s.order.filter(i=>i!==pid&&aliveP(i)&&!(S.priv.mates||[]).includes(i)&&!(near&&(bodyIds.includes(i)||S.pl[i]?.loc!==S.mine.loc||S.pl[i]?.round!==S.mine.round)));
  if(a==='hide'){const bs=(s.bodies||[]).filter(b=>b.room===S.mine.loc);if(!bs.length){toast('Não tem nenhum corpo nesta sala.');return}
-  ask(ACT.hide[0],'<div class="stack">'+bs.map(b=>`<button class="vote" data-t="${b.id}"><i style="background:${col(b.id)}"></i><span>${esc(nm(b.id))}</span></button>`).join('')+'</div>',[['Cancelar',null,'ghost']]);
+  ask(ACT.hide[0],'<div class="stack">'+bs.map(b=>`<button class="vote" data-t="${b.id}">${av(b.id)}<span>${esc(nm(b.id))}</span></button>`).join('')+'</div>',[['Cancelar',null,'ghost']]);
   $('mbox').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{close();sendAct({type:'hide',t:b.dataset.t});toast(ACT.hide[1])});return}
  if(a==='kill'&&S.priv.sub==='ven')ACT.kill=['Envenenar quem?','Veneno enviado…'];else ACT.kill=['Atacar quem?','Ataque enviado…'];
  if(near&&!others.length){toast('Não tem ninguém aqui com você.');return}
  if(a==='kill'&&S.priv.cd>Date.now())return;
- ask(ACT[a][0],(a==='arrest'?'<p class="warn" style="margin:0 0 10px">Se não for amotinado, quem cai no mar é você. Só dá para prender uma vez.</p>':'')+'<div class="stack">'+others.map(i=>`<button class="vote" data-t="${i}"><i style="background:${col(i)}"></i><span>${esc(nm(i))}</span></button>`).join('')+'</div>',[['Cancelar',null,'ghost']]);
+ ask(ACT[a][0],(a==='arrest'?'<p class="warn" style="margin:0 0 10px">Se não for amotinado, quem cai no mar é você. Só dá para prender uma vez.</p>':'')+'<div class="stack">'+others.map(i=>`<button class="vote" data-t="${i}">${av(i)}<span>${esc(nm(i))}</span></button>`).join('')+'</div>',[['Cancelar',null,'ghost']]);
  $('mbox').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{close();sendAct({type:a,t:b.dataset.t});toast(ACT[a][1])})}
 function tickUI(){const now=Date.now(),sa=S.sala;
  const endT=sa?.phase==='meet'?sa.meet?.ends:sa?.phase==='play'&&SABS[sa.sab?.k]?.lose?sa.sab.ends:0,left=Math.ceil((endT-now)/1000);
@@ -618,9 +675,9 @@ function task(i){const ti=S.priv.tasks[i],d=TASKS[ti];
  if(d[0]==='seq'){let n=1;const nums=shuf([1,2,3,4,5,6,7,8,9]);shell('<p>Toque de 1 a 9, em ordem.</p><div class="grid" id="g">'+nums.map(x=>`<button class="alt" data-n="${x}">${x}</button>`).join('')+'</div>');
   $('g').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(+b.dataset.n===n){b.disabled=true;n++;play('blip');if(n>9)done()}else{n=1;buzz(120);play('wrong');$('g').querySelectorAll('button').forEach(x=>x.disabled=false)}})}
  if(d[0]==='compass'){const dirs=[['N','↑','Norte'],['S','↓','Sul'],['L','→','Leste'],['O','←','Oeste'],['NE','↗','Nordeste'],['NO','↖','Noroeste'],['SE','↘','Sudeste'],['SO','↙','Sudoeste']];let k=0;
-  const nx=()=>{if(k>=6)return done();const opts=shuf(dirs.slice()).slice(0,4),tg=opts[Math.floor(rnd()*4)];
-   shell(`<p>Toque na seta que aponta para <b style="font-size:22px">${tg[2]}</b>. (${k+1} de 6)</p><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${opts.map(o=>`<button class="alt" data-d="${o[0]}" style="font-size:40px;min-height:80px">${o[1]}</button>`).join('')}</div>`);
-   $('mbox').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(b.dataset.d===tg[0]){k++;play('blip')}else{k=Math.max(0,k-1);buzz(120);play('wrong')}nx()})};nx()}
+  const nx=()=>{if(k>=5)return done();const opts=shuf(dirs.slice()).slice(0,4),tg=opts[Math.floor(rnd()*4)];
+   shell(`<p>Toque na seta que aponta para <b style="font-size:22px">${tg[2]}</b>. (${k+1} de 5)</p><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${opts.map(o=>`<button class="alt" data-d="${o[0]}" style="font-size:40px;min-height:80px">${o[1]}</button>`).join('')}</div>`);
+   $('mbox').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(b.dataset.d===tg[0]){k++;play('blip')}else{buzz(120);play('wrong')}nx()})};nx()}
  if(d[0]==='bail'){let c=0;shell('<p>Toque no balde 15 vezes. Ele muda de lugar.</p><div class="bar"><i id="pb"></i></div><div style="position:relative;height:240px;border-radius:14px;background:#0d3b4f22"><button id="bk" aria-label="Balde" style="position:absolute;width:76px;min-height:76px;padding:0;left:40%;top:35%"><svg viewBox="0 0 40 40" width="40" height="40"><path d="M8 12h24l-3 22H11z" fill="#f6ead0"/><path d="M8 12q12-12 24 0" stroke="#f6ead0" stroke-width="3" fill="none"/></svg></button></div>');
   const bk=$('bk');bk.onclick=()=>{c++;play('bucket');$('pb').style.width=(c/15*100)+'%';buzz(10);if(c>=15)return done();bk.style.left=rnd()*70+'%';bk.style.top=rnd()*65+'%'}}
  if(d[0]==='rope'){const fish=d[2]==='cozinha',L=fish?'Faca ←':'Puxa ←',Rr=fish?'→ Faca':'→ Puxa',N=20;let c=0,last=null;
@@ -632,11 +689,11 @@ function task(i){const ti=S.priv.tasks[i],d=TASKS[ti];
   const show=()=>{busy=true;k=0;seq=Array.from({length:3+round},()=>F[Math.floor(rnd()*4)]);$('fp').textContent='Olhe a sequência de bandeiras do outro navio…';$('fr').textContent=`Rodada ${round+1} de 2`;let j=0;
    const st=()=>{const fl=$('fl');if(!fl)return;if(j>=seq.length){fl.innerHTML='';$('fp').textContent='Agora repita, na mesma ordem.';busy=false;return}fl.innerHTML=flag(seq[j][1]).replace('width="56" height="56"','width="96" height="96"');play('blip');setTimeout(()=>{const f2=$('fl');if(f2)f2.innerHTML='';j++;setTimeout(st,180)},650)};setTimeout(st,500)};
   $('mbox').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(busy)return;if(b.dataset.f===seq[k][0]){k++;play('blip');if(k>=seq.length){round++;if(round>=2)return done();setTimeout(show,400)}}else{play('wrong');buzz(120);$('fp').textContent='Errou! Olhe de novo…';setTimeout(show,700)}});show()}
- if(d[0]==='aim'){const leme=d[2]==='timao';let hits=0,x=0,v=1.6,zone=0;const newZone=()=>{zone=10+rnd()*68};newZone();
-  shell(`<p>Toque em <b>Parar</b> quando o marcador estiver dentro da faixa dourada. Acerte 3 vezes.</p><div style="position:relative;height:56px;border-radius:12px;background:#0d3b4f55;overflow:hidden"><div id="zn" style="position:absolute;top:0;bottom:0;width:18%;background:#e8b43a"></div><div id="mk" style="position:absolute;top:-4px;bottom:-4px;width:8px;margin-left:-4px;background:#fff;border-radius:4px;box-shadow:0 0 0 2px #2a1d10"></div></div><p class="muted" id="ah" style="margin:0">0 de 3</p><button id="ab" style="min-height:90px">${leme?'Travar a roda':'Parar'}</button>`);
+ if(d[0]==='aim'){const leme=d[2]==='timao',ZW=leme?30:24;let hits=0,x=0,v=leme?.85:1.1,zone=0;const newZone=()=>{zone=6+rnd()*(88-ZW)};newZone();
+  shell(`<p>Toque em <b>Parar</b> quando o marcador estiver dentro da faixa dourada. Acerte 3 vezes.</p><div style="position:relative;height:56px;border-radius:12px;background:#0d3b4f55;overflow:hidden"><div id="zn" style="position:absolute;top:0;bottom:0;width:${ZW}%;background:#e8b43a"></div><div id="mk" style="position:absolute;top:-4px;bottom:-4px;width:8px;margin-left:-4px;background:#fff;border-radius:4px;box-shadow:0 0 0 2px #2a1d10"></div></div><p class="muted" id="ah" style="margin:0">0 de 3</p><button id="ab" style="min-height:90px">${leme?'Travar a roda':'Parar'}</button>`);
   const draw=()=>{const zn=$('zn'),mk=$('mk');if(!zn)return;zn.style.left=zone+'%';mk.style.left=x+'%'};draw();
   gameT=setInterval(()=>{x+=v;if(x>=100||x<=0){v=-v;x=Math.max(0,Math.min(100,x))}draw()},30);
-  $('ab').onclick=()=>{if(x>=zone&&x<=zone+18){hits++;play('blip');v=(Math.abs(v)+.5)*(v<0?-1:1);newZone()}else{hits=Math.max(0,hits-1);play('wrong');buzz(120)}$('ah').textContent=hits+' de 3';if(hits>=3)done()}}
+  $('ab').onclick=()=>{if(x>=zone-3&&x<=zone+ZW+3){hits++;play('blip');v=(Math.abs(v)+(leme?.1:.2))*(v<0?-1:1);newZone()}else{play('wrong');buzz(120)}$('ah').textContent=hits+' de 3';if(hits>=3)done()}}
  if(d[0]==='count'){const brl=d[2]==='porao';let round=0;
   const ico=brl?'<svg viewBox="0 0 30 34" width="34" height="38"><rect x="3" y="2" width="24" height="30" rx="8" fill="#8a5a2b"/><path d="M3 11h24M3 23h24" stroke="#3b2414" stroke-width="3"/></svg>':'<svg viewBox="0 0 30 30" width="32" height="32"><circle cx="15" cy="15" r="13" fill="#e8b43a" stroke="#a87a10" stroke-width="3"/><path d="M15 8v14" stroke="#a87a10" stroke-width="3"/></svg>';
   const nx=()=>{if(round>=3)return done();const n=6+Math.floor(rnd()*9),opts=shuf([n,n+1,n-1,n+2].filter(v=>v>0)).slice(0,4);if(!opts.includes(n))opts[0]=n;
