@@ -116,6 +116,10 @@ const SABS={
  leme:{n:'Leme travado',d:'O navio vai direto para as pedras! Uma pessoa no Timão e outra na Proa precisam destravar o leme antes que o tempo acabe, ou os amotinados vencem.',fix:'Destravar o leme',need:2,rooms:['timao','proa'],t:c=>c.rt,lose:'O navio bateu nas pedras: ninguém destravou o leme.',ok:b=>'Leme destravado por '+b.map(nm).join(' e ')+'!',snd:'alarm'},
  fogo:{n:'Fogo no Paiol',d:'A pólvora vai explodir! Encha um balde no Porão e jogue a água no Paiol antes que o tempo acabe, ou os amotinados vencem.',fix:'Jogar água',need:1,room:'paiol',bucket:'porao',t:c=>c.rt+15,lose:'O paiol explodiu: ninguém apagou o fogo a tempo.',ok:b=>nm(b[0])+' apagou o fogo!',snd:'fire'},
  neblina:{n:'Neblina',d:'Ninguém enxerga as tarefas nem quem está por perto. Alguém precisa subir na Gávea e acender a lanterna.',fix:'Acender a lanterna',need:1,room:'gavea',t:()=>40,ok:b=>nm(b[0])+' acendeu a lanterna. A neblina sumiu!',end:'A neblina se dissipou.',snd:'fog'},
+ ancora:{n:'Âncora solta',d:'A âncora caiu e o navio está sendo arrastado para os recifes! Alguém precisa ir à Proa e girar o cabrestante. É pesado: demora o dobro.',fix:'Girar o cabrestante',need:1,room:'proa',heavy:1,t:c=>c.rt+10,lose:'O navio foi arrastado para os recifes: ninguém recolheu a âncora.',ok:b=>nm(b[0])+' recolheu a âncora!',snd:'chain'},
+ ratos:{n:'Ratos na despensa',d:'Os ratos tomaram o navio e ninguém consegue fazer tarefas. Alguém precisa ir à Cozinha armar a ratoeira.',fix:'Armar a ratoeira',need:1,room:'cozinha',t:()=>45,ok:b=>nm(b[0])+' pegou os ratos!',end:'Os ratos voltaram para os buracos.',snd:'rats'},
+ badalo:{n:'Badalo roubado',d:'Roubaram o badalo do sino: ninguém consegue reportar corpos. Alguém precisa ir ao Convés improvisar um badalo novo.',fix:'Improvisar o badalo',need:1,room:'conves',t:()=>35,ok:b=>nm(b[0])+' consertou o sino!',end:'Acharam o badalo perdido.',snd:'door'},
+ tempestade:{n:'Tempestade',d:'O navio balança sem parar: andar de uma sala para outra demora 3 segundos. Alguém precisa ir ao Timão segurar o leme.',fix:'Segurar o leme',need:1,room:'timao',t:()=>40,ok:b=>nm(b[0])+' estabilizou o navio!',end:'A tempestade passou.',snd:'storm'},
  portas:{n:'Portas trancadas',d:'Um amotinado trancou uma sala. Ninguém entra nem sai dela até as portas destrancarem sozinhas.',need:0,t:()=>25,end:'As portas destrancaram.',snd:'door'}
 };
 const sabRooms=SB=>SB.rooms||(SB.room?[SB.room]:[]);
@@ -165,6 +169,9 @@ const sfx={
  alarm:()=>{for(let i=0;i<4;i++)tone(520,.5,{type:'sawtooth',v:.08,lp:1600,to:860,at:i*.55})},
  fire:()=>{for(let i=0;i<10;i++)noise(.06,{at:i*.11+Math.random()*.05,f:1800+Math.random()*2000,ft:'bandpass',q:3,v:.3});tone(70,1.4,{type:'sawtooth',v:.1,lp:300,a:.2});for(let i=0;i<3;i++)tone(700,.3,{type:'square',v:.05,lp:1800,at:1.2+i*.35})},
  door:()=>{noise(.25,{f:300,v:.5});tone(90,.3,{v:.25,to:50});noise(.08,{at:.3,f:2500,ft:'bandpass',q:4,v:.25});tone(1400,.06,{type:'square',v:.05,at:.32})},
+ chain:()=>{for(let i=0;i<9;i++)noise(.05,{at:i*.09,f:3200+Math.random()*1500,ft:'bandpass',q:6,v:.25});tone(60,1,{type:'sawtooth',v:.1,lp:200,at:.1})},
+ rats:()=>{for(let i=0;i<6;i++)tone(2600+Math.random()*900,.07,{type:'square',v:.04,to:3400,at:i*.13+Math.random()*.05})},
+ storm:()=>{noise(2.2,{f:500,to:1400,ft:'bandpass',q:.7,v:.35,a:.4});tone(55,1.8,{type:'sawtooth',v:.08,lp:160,a:.3})},
  fog:()=>{tone(98,2.4,{type:'sawtooth',v:.12,lp:420,a:.4});tone(99.5,2.4,{type:'sawtooth',v:.1,lp:420,a:.4})},
  fixed:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,{type:'triangle',v:.1,at:i*.08})),
  vote:()=>{tone(300,.07,{type:'square',v:.05,lp:1200});noise(.05,{f:2500,v:.08})},
@@ -402,7 +409,7 @@ async function hostOnPl(){
  for(const id of H.order)if(!NET.privSent.has(id)&&S.pl[id]?.pub){NET.privSent.add(id);writePriv(id)}
  for(const id of H.order){const p=S.pl[id];if(!p)continue;
   if(p.act?.n&&p.act.n!==H.seen[id]){H.seen[id]=p.act.n;saveH();try{const k=await hostKey(id);await hostAct(id,await dec(k,p.act))}catch(e){console.warn(e)}}
-  if(sa.phase==='play'&&p.report&&p.round===H.g+':'+sa.round&&!H.dead[id]){const b=(sa.bodies||[]).find(x=>x.id===p.report&&x.room===p.loc);if(b){await meeting('report',id,b);return}}
+  if(sa.phase==='play'&&p.report&&p.round===H.g+':'+sa.round&&!H.dead[id]&&sa.sab?.k!=='badalo'){const b=(sa.bodies||[]).find(x=>x.id===p.report&&x.room===p.loc);if(b){await meeting('report',id,b);return}}
   if(sa.phase==='play'&&p.g===H.g&&p.bell===H.g&&!H.bells[id]&&!H.dead[id]&&!sa.sab){H.bells[id]=1;await meeting('bell',id)}}
  if(sa.phase==='play'||sa.phase==='meet'||sa.phase==='res'){
   let d=0;for(const id of H.order){const r=H.roles[id];if(!HON.includes(r))continue;const p=S.pl[id];if(p&&p.g===H.g)d+=Math.min(new Set((p.done||[]).filter(x=>x<H.tasks[id].length)).size,H.tasks[id].length)}
@@ -494,7 +501,7 @@ V.home=()=>`<div class="hero"><h1>Motim a bordo</h1><p>Todos na mesma mesa, cada
  <button id="b-new" ${S.dbs!=='ok'?'disabled':''}>Criar sala</button>
  <button class="alt" id="b-join" ${S.dbs!=='ok'?'disabled':''}>Entrar numa sala</button>
  <button class="ghost" id="b-rules">Como jogar</button>
- <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p><p class="muted" style="font-size:12px;opacity:.6">Versão 5</p></main>`;
+ <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p><p class="muted" style="font-size:12px;opacity:.6">Versão 6</p></main>`;
 const dbNote=()=>S.dbs==='none'?'<div class="warn"><b>Sem conexão.</b><br>Não consegui carregar a parte de rede do jogo. Verifique a internet e recarregue a página.</div>':'';
 V.form=()=>{const c=S.form==='create';return`<main class="stack"><div class="top"><h2>${c?'Criar sala':'Entrar'}</h2><button class="ghost" data-go="home">Voltar</button></div>
 ${c?'':`<div><label for="code">Código da sala</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••" value="${esc(PRECODE)}"></div>`}
@@ -504,7 +511,7 @@ V.rules=()=>`<main class="stack rules"><div class="top"><h2>Como jogar</h2><butt
 <div class="card"><h3>Antes</h3><p>Quem cria a sala vira o anfitrião: o celular dele comanda a partida, então ele deve ficar com esta página aberta e a tela ligada. Os outros abrem o mesmo link e entram com o código de 4 letras. O celular do anfitrião comanda a partida: se ele fechar a página ou bloquear a tela, a partida pausa até ele voltar.</p>
 <h3>Papéis</h3>${Object.values(ROLES).map(r=>`<p><b style="color:${r.c}">${r.n}.</b> ${r.d}</p>`).join('')}
 <h3>O navio</h3><p>O navio tem 8 salas: Gávea, Timão, Convés, Proa, Cabine, Cozinha, Paiol e Porão. Toque numa sala vizinha no mapa para andar. São 16 tarefas, duas em cada sala, com 9 tipos de minijogo (segurar, ordem dos números, rumo da bússola, balde, puxar a rede, sinais de bandeira, parar na faixa, contar e esfregar). Cada tarefa fica numa sala, e você vê quem está na mesma sala que você. Todo mundo começa no Convés, e volta para lá depois de cada reunião.</p>
-<h3>Na viagem</h3><p>Todos ficam na mesa mexendo no celular ao mesmo tempo, andando pelo navio e fazendo minitarefas. Amotinados só atacam quem está na mesma sala, e quem mais estiver ali vê o ataque. Amotinados também usam escotilhas secretas entre Cabine, Proa e Porão. Quem é atacado recebe um aviso secreto e fica quieto.</p><p><b>Sabotagens:</b> uma de cada vez, com recarga dividida entre os amotinados. Três delas afundam o navio se ninguém resolver a tempo, e aí os amotinados vencem:</p><p>• <b>Rombo no casco:</b> duas pessoas diferentes precisam ir ao Porão tapar.<br>• <b>Leme travado:</b> uma pessoa no Timão e outra na Proa precisam destravar.<br>• <b>Fogo no Paiol:</b> alguém enche um balde no Porão e joga a água no Paiol.</p><p>Duas atrapalham sem afundar:</p><p>• <b>Neblina:</b> tarefas e pessoas somem de vista até alguém acender a lanterna na Gávea.<br>• <b>Portas trancadas:</b> a sala onde o amotinado está fica trancada por 25 segundos. Ninguém entra nem sai.</p><p>Durante uma sabotagem ninguém toca o sino.</p><p><b>Corpos:</b> o corpo fica na sala do ataque. Quem passar por lá pode reportar e chamar uma reunião. Se ninguém achar, depois de uns 2 minutos o navio chama a reunião sozinho. <b>Sino:</b> fica no Convés; cada um pode tocar uma vez por partida.</p>
+<h3>Na viagem</h3><p>Todos ficam na mesa mexendo no celular ao mesmo tempo, andando pelo navio e fazendo minitarefas. Amotinados só atacam quem está na mesma sala, e quem mais estiver ali vê o ataque. Amotinados também usam escotilhas secretas entre Cabine, Proa e Porão. Quem é atacado recebe um aviso secreto e fica quieto.</p><p><b>Sabotagens:</b> uma de cada vez, com recarga dividida entre os amotinados. Quatro delas afundam o navio se ninguém resolver a tempo, e aí os amotinados vencem:</p><p>• <b>Rombo no casco:</b> duas pessoas diferentes precisam ir ao Porão tapar.<br>• <b>Leme travado:</b> uma pessoa no Timão e outra na Proa precisam destravar.<br>• <b>Fogo no Paiol:</b> alguém enche um balde no Porão e joga a água no Paiol.<br>• <b>Âncora solta:</b> alguém vai à Proa girar o cabrestante. É pesado e demora o dobro.</p><p>As outras atrapalham sem afundar:</p><p>• <b>Neblina:</b> tarefas e pessoas somem de vista até alguém acender a lanterna na Gávea.<br>• <b>Portas trancadas:</b> a sala onde o amotinado está fica trancada por 25 segundos. Ninguém entra nem sai.<br>• <b>Ratos na despensa:</b> ninguém faz tarefas até alguém armar a ratoeira na Cozinha.<br>• <b>Badalo roubado:</b> ninguém reporta corpos até alguém consertar o sino no Convés.<br>• <b>Tempestade:</b> andar de sala em sala demora 3 segundos até alguém segurar o leme no Timão.</p><p>Durante uma sabotagem ninguém toca o sino.</p><p><b>Corpos:</b> o corpo fica na sala do ataque. Quem passar por lá pode reportar e chamar uma reunião. Se ninguém achar, depois de uns 2 minutos o navio chama a reunião sozinho. <b>Sino:</b> fica no Convés; cada um pode tocar uma vez por partida.</p>
 <p><b>Som:</b> o botão redondo no canto liga e desliga os sons. Ações secretas (atacar, espiar, proteger, prender, escotilhas) não fazem nenhum som diferente, para ninguém na mesa ouvir.</p>
 <h3>Reunião</h3><p>Todos discutem e votam no celular. Quem tiver mais votos anda na prancha; empate ou maioria de “pular” não expulsa ninguém. Fantasmas não falam nem votam.</p>
 <h3>Quem vence</h3><p><b>Tripulação:</b> terminar todas as tarefas ou expulsar todos os amotinados. <b>Amotinados:</b> ficar em número igual ao dos outros vivos, ou afundar o navio com o rombo. <b>Papagaio:</b> ser expulso na votação.</p></div></main>`;
@@ -541,7 +548,7 @@ ${dead?`<div class="banner sea"><b>Você é um fantasma.</b> Não fale nem vote.
 <div class="reveal" id="rv" role="button" tabindex="0" aria-label="Segure para ver seu papel">${cover()}</div>
 <button class="ghost" id="b-keep" style="min-height:40px;font-size:14px">${S.keep?'Esconder o papel':'Deixar o papel aberto'}</button>
 <h3>Tarefas</h3>
-${fog?'<div class="card" style="text-align:center;background:#9aa7ad;color:#1d2a30;border-color:#7d8a90"><h3>Neblina</h3><p style="margin:4px 0 0">Não dá para enxergar nada. Acendam a lanterna!</p></div>':pv?pv.tasks.map((ti,i)=>{const ok=(S.mine?.done||[]).includes(i),r=TASKS[ti][2],h=S.mine?.loc===r;return`<div class="task"><div class="tx"><b>${TASKS[ti][1]}</b><span class="muted">${ROOMS[r].n}</span></div>${ok?'<span class="ok">Feita</span>':h?`<button data-task="${i}">Fazer</button>`:`<button class="ghost" data-goto="${r}">Ir</button>`}</div>`}).join(''):'<p class="muted">Recebendo suas ordens…</p>'}
+${fog?'<div class="card" style="text-align:center;background:#9aa7ad;color:#1d2a30;border-color:#7d8a90"><h3>Neblina</h3><p style="margin:4px 0 0">Não dá para enxergar nada. Acendam a lanterna!</p></div>':pv?pv.tasks.map((ti,i)=>{const ok=(S.mine?.done||[]).includes(i),r=TASKS[ti][2],h=S.mine?.loc===r;return`<div class="task"><div class="tx"><b>${TASKS[ti][1]}</b><span class="muted">${ROOMS[r].n}</span></div>${ok?'<span class="ok">Feita</span>':h&&sb?.k==='ratos'?'<button class="alt" disabled>Ratos!</button>':h?`<button data-task="${i}">Fazer</button>`:`<button class="ghost" data-goto="${r}">Ir</button>`}</div>`}).join(''):'<p class="muted">Recebendo suas ordens…</p>'}
 <button class="alt" id="b-bell" ${dead||S.mine?.bell===s.g||sb||S.mine?.loc!=='conves'?'disabled':''}>${S.mine?.bell===s.g?'Sino já usado':S.mine?.loc!=='conves'?'O sino fica no Convés':'Tocar o sino (reunião de emergência)'}</button>
 </main>`};
 function mapCard(){const s=S.sala,loc=S.mine?.loc||'conves',dead=S.priv?.dead,fog=s.sab?.k==='neblina',adj=dead?Object.keys(ROOMS).filter(r=>r!==loc):ADJ[loc];
@@ -555,7 +562,7 @@ function mapCard(){const s=S.sala,loc=S.mine?.loc||'conves',dead=S.priv?.dead,fo
  return`<div class="card stack" style="padding:12px">${svg}
  <div class="row" style="justify-content:space-between;flex-wrap:wrap"><b style="flex:none">Você está ${em(loc)}</b><span class="muted" style="flex:none">${dead?'Fantasmas atravessam paredes':'Toque numa sala vizinha'}</span></div>
  ${fog?'<p class="muted" style="margin:0">Neblina: não dá para ver quem está aqui.</p>':`<div><small>Aqui com você:</small> <div class="chips">${here.map(i=>chip(i)).join('')||'<span class="muted">ninguém</span>'}</div></div>`}
- ${bodies.map(b=>`<div class="banner" style="padding:12px"><b>Corpo de ${esc(nm(b.id))}!</b>${dead?'':`<button class="alt" data-report="${b.id}" style="margin-top:8px">Reportar corpo</button>`}</div>`).join('')}</div>`}
+ ${bodies.map(b=>`<div class="banner" style="padding:12px"><b>Corpo de ${esc(nm(b.id))}!</b>${dead?'':s.sab?.k==='badalo'?'<button class="alt" disabled style="margin-top:8px">Sem badalo: não dá para reportar</button>':`<button class="alt" data-report="${b.id}" style="margin-top:8px">Reportar corpo</button>`}</div>`).join('')}</div>`}
 function sabBox(sb,SB,dead,fixed){const loc=S.mine?.loc,rs=sabRooms(SB),got=sb.got||[];
  if(sb.k==='portas')return`<p style="margin:0"><b>Trancada: ${ROOMS[sb.room]?.n||''}</b>${loc===sb.room&&!dead?'<br>Você está preso aqui dentro!':''}</p>`;
  let h='';
@@ -640,6 +647,8 @@ let lastMove=0;
 function move(r,hatch){const l=S.mine?.loc;if(!ROOMS[r]||r===l||Date.now()-lastMove<500)return;
  if(!hatch&&!S.priv?.dead&&!ADJ[l].includes(r))return;if(hatch&&!(S.priv?.role==='mut'&&HATCH.includes(l)&&HATCH.includes(r)))return;
  const sb=S.sala?.sab;if(sb?.k==='portas'&&!S.priv?.dead&&(l===sb.room||r===sb.room)){toast('A porta '+(l===sb.room?'daqui':'d'+(['proa','cabine','cozinha','gavea'].includes(sb.room)?'a ':'o ')+ROOMS[sb.room].n)+' está trancada!');play('wrong');return}
+ if(sb?.k==='tempestade'&&!S.priv?.dead){if(S.walk)return;S.walk=r;lastMove=Date.now();toast('O navio balança… andando até '+ROOMS[r].n+'.',3000);play('step');
+  setTimeout(()=>{const w=S.walk;S.walk=null;if(w!==r||S.mine?.loc!==l||S.sala?.phase!=='play')return;S.mine.loc=r;saveMine();play('step');render()},3000);return}
  lastMove=Date.now();S.mine.loc=r;saveMine();play('step');render()}
 function act(a){const s=S.sala,bodyIds=(s.bodies||[]).map(b=>b.id),near=a==='kill'||a==='arrest',others=s.order.filter(i=>i!==pid&&aliveP(i)&&!(S.priv.mates||[]).includes(i)&&!(near&&(bodyIds.includes(i)||S.pl[i]?.loc!==S.mine.loc||S.pl[i]?.round!==S.mine.round)));
  if(a==='hide'){const bs=(s.bodies||[]).filter(b=>b.room===S.mine.loc);if(!bs.length){toast('Não tem nenhum corpo nesta sala.');return}
@@ -666,7 +675,7 @@ let gameT;
 function fixSab(e){const sb=S.sala?.sab;if(!sb)return;const SB=SABS[sb.k],bk=e?.currentTarget?.dataset.step==='bucket';
  $('mbox').innerHTML=`<div class="stack"><div class="top"><h2>${bk?'Encher o balde':SB.fix}</h2><button class="ghost" id="x">Fechar</button></div><p>Segure até a barra encher.</p><div class="bar"><i id="pb"></i></div><button id="hb" style="min-height:90px;touch-action:none">Segure</button></div>`;$('modal').hidden=false;$('x').onclick=close;
  let p=0,down=false;const hb=$('hb');hb.onpointerdown=()=>down=true;['pointerup','pointerleave','pointercancel'].forEach(ev=>hb.addEventListener(ev,()=>down=false));hb.oncontextmenu=e=>e.preventDefault();
- gameT=setInterval(()=>{if(S.sala?.sab?.id!==sb.id)return close();p=Math.max(0,Math.min(100,p+(down?3:-3)));const pb=$('pb');if(pb)pb.style.width=p+'%';if(p>=100){close();buzz(60);if(bk){S.bucket=sb.id;play('bucket');toast('Balde cheio! Corra para o '+ROOMS[SB.room].n+'.');render();return}S.mine.fix={s:sb.id,room:S.mine.loc};saveMine();play('task');render()}},50)}
+ gameT=setInterval(()=>{if(S.sala?.sab?.id!==sb.id)return close();p=Math.max(0,Math.min(100,p+(down?(SB.heavy&&!bk?1.5:3):-3)));const pb=$('pb');if(pb)pb.style.width=p+'%';if(p>=100){close();buzz(60);if(bk){S.bucket=sb.id;play('bucket');toast('Balde cheio! Corra para o '+ROOMS[SB.room].n+'.');render();return}S.mine.fix={s:sb.id,room:S.mine.loc};saveMine();play('task');render()}},50)}
 /* ================= mini animações das tarefas ================= */
 function taskAnim(ti){const W=(b)=>`<svg viewBox="0 0 160 110" width="100%" style="max-width:280px;display:block;margin:0 auto;border-radius:16px;background:#0d3b4f">${b}</svg>`;
  const A=(n,dur,extra='')=>`style="transform-box:fill-box;animation:${n} ${dur}s ease-out both;${extra}"`;
@@ -693,7 +702,7 @@ function taskAnim(ti){const W=(b)=>`<svg viewBox="0 0 160 110" width="100%" styl
   ()=>W(wheel),
   ()=>W(`${barrel(40,62,0)}${barrel(70,62,.25)}${barrel(100,62,.5)}${barrel(55,30,.75)}${barrel(85,30,1)}`)];
  return(S_[ti]||S_[0])()}
-function task(i){const ti=S.priv.tasks[i],d=TASKS[ti];
+function task(i){if(S.sala?.sab?.k==='ratos'){toast('Os ratos não deixam! Armem a ratoeira na Cozinha.');play('wrong');return}const ti=S.priv.tasks[i],d=TASKS[ti];
  let fin=false;const done=()=>{if(fin)return;fin=true;clearInterval(gameT);if(!S.mine.done.includes(i)){S.mine.done=[...S.mine.done,i];saveMine()}buzz(60);play('task');
   $('mbox').innerHTML=`<div class="stack" style="text-align:center"><h2>${d[1]}</h2><div class="tanim">${taskAnim(ti)}</div><p style="margin:0;font-weight:900;font-size:20px">Tarefa feita!</p></div>`;$('modal').hidden=false;render();
   setTimeout(()=>{if($('mbox').querySelector('.tanim'))close()},1900)};
