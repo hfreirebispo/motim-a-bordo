@@ -101,7 +101,7 @@ body.playing #snd{bottom:96px}body.playing #toast{bottom:96px}
 .ok{color:#0d7a6a;font-weight:900}
 .bar{height:16px;border-radius:9px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
-.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:9}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:13}
 .modal[hidden]{display:none}
 .modal>.card{width:100%;max-width:480px;max-height:92vh;overflow:auto}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -114,7 +114,7 @@ body.playing #snd{bottom:96px}body.playing #toast{bottom:96px}
 .vote span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #snd{position:fixed;right:12px;bottom:12px;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;z-index:12;background:var(--sea);display:grid;place-items:center;box-shadow:0 4px 14px #0005}
 #snd svg{width:24px;height:24px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--parch);padding:12px 18px;border-radius:14px;font-weight:700;z-index:11;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--parch);padding:12px 18px;border-radius:14px;font-weight:700;z-index:14;max-width:90vw;text-align:center}
 #toast[hidden]{display:none}
 .warn{background:#c8372d22;border:2px solid var(--red);border-radius:14px;padding:12px}
 .rules h3{margin-top:14px}.rules p{margin:4px 0}
@@ -611,7 +611,7 @@ V.home=()=>`<div class="hero"><h1>Motim a bordo</h1><p>Todos na mesma mesa, cada
  <button id="b-new" ${S.dbs!=='ok'?'disabled':''}>Criar sala</button>
  <button class="alt" id="b-join" ${S.dbs!=='ok'?'disabled':''}>Entrar numa sala</button>
  <button class="ghost" id="b-rules">Como jogar</button>
- <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p><p class="muted" style="font-size:12px;opacity:.6">Versão 11</p></main>`;
+ <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p><p class="muted" style="font-size:12px;opacity:.6">Versão 12</p></main>`;
 const dbNote=()=>S.dbs==='none'?'<div class="warn"><b>Sem conexão.</b><br>Não consegui carregar a parte de rede do jogo. Verifique a internet e recarregue a página.</div>':'';
 V.form=()=>{const c=S.form==='create';return`<main class="stack"><div class="top"><h2>${c?'Criar sala':'Entrar'}</h2><button class="ghost" data-go="home">Voltar</button></div>
 ${c?'':`<div><label for="code">Código da sala</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••" value="${esc(PRECODE)}"></div>`}
