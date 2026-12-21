@@ -69,6 +69,8 @@ body.playing #snd{bottom:96px}body.playing #toast{bottom:96px}
 @media (prefers-color-scheme:dark){.sabt svg{color:#9fd3e0}}
 .sabt .cdl{font-weight:900;opacity:1}
 .banner h2 svg{vertical-align:-5px}
+.emos{display:flex;gap:6px;flex-wrap:wrap}.emos button{width:auto;min-height:40px;padding:0 10px;font-size:20px}.emow{position:relative;display:inline-flex}.emow .emo{position:absolute;top:-12px;right:-8px;font-size:20px;line-height:1}
+.medals{display:flex;flex-wrap:wrap;gap:8px}.med{display:flex;flex-direction:column;align-items:center;width:86px;font-size:28px;opacity:.3;filter:grayscale(1);text-align:center;line-height:1.1}.med.on{opacity:1;filter:none}.med small{font-size:11px;margin-top:2px}
 @media (orientation:landscape) and (max-height:520px){.hb{min-height:46px;flex-direction:row;gap:8px}main.playm{padding-bottom:74px}body.playing #snd,body.playing #toast{bottom:68px}.banner .timer{font-size:38px!important}.banner h2{font-size:22px;margin:0}.banner p{font-size:13px;margin:2px 0!important}}
 .cols{display:grid;gap:12px;align-items:start}
 @media (orientation:landscape) and (min-width:640px){
@@ -135,11 +137,26 @@ const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const COLORS=['#c8372d','#2b6cb0','#0d7a6a','#e8b43a','#7b3fa0','#e05d9b','#3a8f3a','#8a5a2b','#1aa3a3','#5a5f73','#e2683c','#4054b2','#9c2f5f','#9bbf2a','#f2f2f2'];
 const TASKS=[['hold','Içar a vela','conves',1],['seq','Dar o nó na amarra','proa'],['hold','Segurar o leme na tormenta','timao'],['bail','Tirar água do porão','porao'],['hold','Carregar o canhão','paiol',1],['seq','Abrir o baú do mapa','cabine'],['scrub','Limpar a luneta','gavea'],['bail','Mexer o caldeirão','cozinha'],
  ['rope','Puxar a rede de pesca','proa'],['flags','Responder os sinais de bandeira','gavea'],['aim','Medir a pólvora','paiol'],['count','Contar as moedas do tesouro','cabine'],
- ['scrub','Esfregar o convés','conves'],['rope','Picar o peixe','cozinha'],['aim','Ajustar a roda do leme','timao'],['count','Contar os barris de água','porao']];
+ ['scrub','Esfregar o convés','conves'],['rope','Picar o peixe','cozinha'],['aim','Ajustar a roda do leme','timao'],['count','Contar os barris de água','porao'],['hold','Enrolar bandagens','enfermaria'],['seq','Organizar os mosquetes','arsenal']];
 const ROOMS={gavea:{n:'Gávea',x:146,y:4,w:68,h:34},timao:{n:'Timão',x:22,y:46,w:80,h:58},conves:{n:'Convés',x:106,y:46,w:148,h:58},proa:{n:'Proa',x:258,y:46,w:76,h:58},cabine:{n:'Cabine',x:40,y:108,w:72,h:50},cozinha:{n:'Cozinha',x:116,y:108,w:76,h:50},paiol:{n:'Paiol',x:196,y:108,w:84,h:50},porao:{n:'Porão',x:88,y:162,w:176,h:40}};
 const ADJ={gavea:['conves'],timao:['conves','cabine'],conves:['gavea','timao','proa','cozinha'],proa:['conves','paiol'],cabine:['timao','cozinha'],cozinha:['conves','cabine','paiol','porao'],paiol:['proa','cozinha','porao'],porao:['cozinha','paiol']};
 const HATCH=['cabine','proa','porao'];
-const em=r=>({gavea:'na Gávea',timao:'no Timão',conves:'no Convés',proa:'na Proa',cabine:'na Cabine',cozinha:'na Cozinha',paiol:'no Paiol',porao:'no Porão'}[r]||'');
+const MAPS={navio:{n:'Navio',vb:'0 0 356 208',hull:'<path d="M14 42H300L350 75L300 108L270 206H82L34 160L14 108Z" fill="#6b3d1f"/><path d="M180 38V46" stroke="#3b2414" stroke-width="6"/>',rooms:JSON.parse(JSON.stringify(ROOMS)),adj:JSON.parse(JSON.stringify(ADJ))},
+ galeao:{n:'Galeão',vb:'0 0 356 262',hull:'<path d="M8 42H304L352 76L304 112L288 260H68L28 204L8 112Z" fill="#5a3418"/><path d="M180 38V46" stroke="#3b2414" stroke-width="6"/>',
+  rooms:{gavea:{n:'Gávea',x:146,y:4,w:68,h:34},timao:{n:'Timão',x:22,y:46,w:80,h:58},conves:{n:'Convés',x:106,y:46,w:148,h:58},proa:{n:'Proa',x:258,y:46,w:76,h:58},cabine:{n:'Cabine',x:30,y:108,w:82,h:50},cozinha:{n:'Cozinha',x:116,y:108,w:76,h:50},paiol:{n:'Paiol',x:196,y:108,w:90,h:50},enfermaria:{n:'Enfermaria',x:52,y:162,w:118,h:44},arsenal:{n:'Arsenal',x:174,y:162,w:112,h:44},porao:{n:'Porão',x:84,y:210,w:186,h:44}},
+  adj:{gavea:['conves'],timao:['conves','cabine'],conves:['gavea','timao','proa','cozinha'],proa:['conves','paiol'],cabine:['timao','cozinha','enfermaria'],cozinha:['conves','cabine','paiol','enfermaria','arsenal'],paiol:['proa','cozinha','arsenal'],enfermaria:['cabine','cozinha','porao'],arsenal:['paiol','cozinha','porao'],porao:['enfermaria','arsenal']}}};
+function setMap(k){k=MAPS[k]?k:'navio';if(S.mapK===k)return;S.mapK=k;const M=MAPS[k];for(const x in ROOMS)delete ROOMS[x];Object.assign(ROOMS,JSON.parse(JSON.stringify(M.rooms)));for(const x in ADJ)delete ADJ[x];Object.assign(ADJ,JSON.parse(JSON.stringify(M.adj)))}
+const TIDE={close:[['conves','cozinha'],['cozinha','paiol']],open:[['cabine','porao'],['proa','gavea']]};
+const tideOn=()=>{const t=S.sala?.tide;return!!(t&&Date.now()<t.until&&S.sala.phase==='play')};
+const nightOn=()=>{const t=S.sala?.night;return!!(t&&Date.now()<t.until&&S.sala.phase==='play')};
+const hasLan=()=>!!S.mine&&S.mine.lan===S.mine.round;
+function adjOf(l){let a=[...(ADJ[l]||[])];if(tideOn()){const cl=(x,y)=>TIDE.close.some(([p,q])=>(p===x&&q===y)||(p===y&&q===x));a=a.filter(r=>!cl(l,r));TIDE.open.forEach(([p,q])=>{if(p===l&&ROOMS[q]&&!a.includes(q))a.push(q);if(q===l&&ROOMS[p]&&!a.includes(p))a.push(p)})}return a}
+const dispId=i=>{const d=S.pl?.[i]?.dz;return d&&d.u>Date.now()&&i!==pid&&d.as!==pid&&S.sala?.phase==='play'&&S.sala.order?.includes(d.as)?d.as:i};
+const camOn=()=>Object.values(S.pl||{}).some(p=>(p?.cam?.u||0)>Date.now()&&p.round===S.mine?.round);
+const EMO=['😂','🤔','👉','😱','👍'];
+const SUSS=['Vou atacar agora.','Espere, tem gente olhando.','Vamos sabotar!','Me dá cobertura na reunião.','Acuse outra pessoa comigo.','Fuja, estão desconfiando de você.'];
+const MEDALS=[['🧭','Primeira viagem',m=>m.g>=1],['⚓','Lobo do mar: 10 partidas',m=>m.g>=10],['🏆','Vencedor: 3 vitórias',m=>m.w>=3],['👑','Lenda: 10 vitórias',m=>m.w>=10],['🛟','Sobrevivente: vivo no fim 3 vezes',m=>m.s>=3],['🧹','Trabalhador: 10 tarefas',m=>m.t>=10],['🔍','Detetive: expulsou um amotinado',m=>m.c>=1],['🦅','Caçador: 5 amotinados expulsos',m=>m.c>=5]];
+const em=r=>({enfermaria:'na Enfermaria',arsenal:'no Arsenal',gavea:'na Gávea',timao:'no Timão',conves:'no Convés',proa:'na Proa',cabine:'na Cabine',cozinha:'na Cozinha',paiol:'no Paiol',porao:'no Porão'}[r]||'');
 const ROLES={
  crew:{n:'Marujo',t:'Tripulação',c:'#0d7a6a',d:'Faça suas tarefas para levar o navio ao porto e descubra quem são os amotinados.'},
  mut:{n:'Amotinado',t:'Traidor',c:'#c8372d',d:'Ataque os marujos pelo botão abaixo sem ninguém perceber e sabote o navio. Finja fazer tarefas: as suas não contam.'},
@@ -334,7 +351,7 @@ async function enterSala(code){
  render()}
 function leave(){unsubAll();netClose();LS.del('cur');S.code=null;S.sala=null;H=null;setV('home')}
 function saveMine(){LS.set('mine:'+S.code,S.mine);return put(jogP(S.code,pid),S.mine)}
-async function onSala(){const s=S.sala;
+async function onSala(){const s=S.sala;setMap(s?.cfg?.map);
  if(!s){render();return}
  if(s.hostPub){const had=S.hk;S.hk=await shared(S.kp.priv,s.hostPub);if(!had&&S.privBox)await onPriv(S.privBox)}
  if(S.mine&&S.mine.g!==s.g&&s.phase==='lobby'){Object.assign(S.mine,{g:s.g,done:[],vote:null,bell:0,act:null});saveMine()}
@@ -346,8 +363,8 @@ async function onSala(){const s=S.sala;
   if(ph==='play'&&S.prevPhase==='res')say('De volta ao trabalho.');
   if(ph==='over')say({crew:'A tripulação vence!',mut:'Os amotinados vencem!',pap:'O Papagaio vence!'}[s.win?.who]||'Fim de jogo.');
   if(ph==='meet')play(s.meet?.reason==='bell'?'bell':'body');
-  if(ph==='res')play(s.res?.out?'splash':'none');
-  if(ph==='over'){const r=s.reveal?.[pid],w=s.win?.who;play((w==='crew'&&HON.includes(r))||w===(MUTS.includes(r)?'mut':r)||s.win?.buc===pid?'win':'lose')}}
+  if(ph==='res'){play(s.res?.out?'splash':'none');if(s.res?.out&&S.mine?.vote?.t===s.res.out)(S.voteOut=S.voteOut||[]).push([s.g,s.res.out])}
+  if(ph==='over'){medalsAfter(s);const r=s.reveal?.[pid],w=s.win?.who;play((w==='crew'&&HON.includes(r))||w===(MUTS.includes(r)?'mut':r)||s.win?.buc===pid?'win':'lose')}}
  S.prevPhase=s.phase;ambient(s.phase==='play');
  if(s.phase==='play'&&S.priv&&!S.priv.dead&&S.priv.g===s.g&&LS.get('rev:'+S.code)!==S.priv.g){LS.set('rev:'+S.code,S.priv.g);const pv=S.priv;setTimeout(()=>showReveal(pv),300)}
  const ps=S.prevSab,ns=s.sab;
@@ -358,17 +375,19 @@ async function onSala(){const s=S.sala;
  if(ns&&ns.id!==ps?.id&&ns.k==='inimigo')toast('Navio inimigo! Três pessoas ao Paiol!',4000);
  const ne=s.ev;if(s.phase==='play'&&ne&&ne.id!==S.evId){S.evId=ne.id;
   if(ne.k==='mar'){say('Onda gigante!');if(S.mine&&S.priv&&!S.priv.dead&&!((S.mine.bar?.u||0)>Date.now())){const rs=Object.keys(ROOMS).filter(r=>r!==S.mine.loc),r=rs[Math.floor(Math.random()*rs.length)];S.walk=null;S.mine.loc=r;saveMine();buzz([200,100,300]);play('storm');ask('Onda gigante!',`<p style="font-size:18px">Uma onda enorme varreu o navio e você foi parar <b>${em(r)}</b>!</p>`,[['Segurar firme',null]])}}
+  if(ne.k==='mare'){play('storm');say('Maré baixa!');toast('🌊 Maré baixa! Algumas passagens fecharam e outras abriram por 45 s.',5000);setTimeout(render,45300)}
+  if(ne.k==='noite'){play('fog');say('As luzes se apagaram!');toast('🌙 As luzes apagaram! Sem lanterna você não vê quem está na sala.',5000);setTimeout(render,30300)}
   if(ne.k==='bau'){play('join');say('Um baú de tesouro apareceu '+em(ne.room));toast('Um baú de tesouro apareceu '+em(ne.room)+'! Quem chegar primeiro abre.',5000)}}
  if(s.phase==='play'&&s.noise&&s.noise.id!==S.noiseId){S.noiseId=s.noise.id;if(!S.priv?.dead){buzz([150,80,150]);play('alarm');toast('Barulho estranho '+em(s.noise.room)+'!',5000);say('Barulho estranho '+em(s.noise.room))}}
  if(s.phase==='play'&&s.lock&&s.lock.id!==S.lockId){S.lockId=s.lock.id;play('door');toast('Alguém trancou a sala: '+ROOMS[s.lock.room].n+', por 20 segundos!',4000);setTimeout(render,20300)}
  if(isHost())hostOnSala();
  render()}
-function onPl(){{const s=S.sala;if(s?.phase==='play'){S.lastLoc=S.lastLoc||{};S.trail=S.trail||[];for(const i of s.order||[]){const P=S.pl[i];if(!P||i===pid||!aliveP(i)||P.round!==s.g+':'+s.round)continue;if(P.loc&&P.loc!==S.lastLoc[i]){const fst=!S.lastLoc[i];S.lastLoc[i]=P.loc;if(!fst)S.trail.push([i,P.loc,Date.now()])}}if(S.trail.length>300)S.trail=S.trail.slice(-300)}}
+function onPl(){{const s=S.sala;if(s?.phase==='play'){S.lastLoc=S.lastLoc||{};S.trail=S.trail||[];for(const i of s.order||[]){const P=S.pl[i];if(!P||i===pid||!aliveP(i)||P.round!==s.g+':'+s.round)continue;if(P.loc&&P.loc!==S.lastLoc[i]){const fst=!S.lastLoc[i];S.lastLoc[i]=P.loc;if(!fst)S.trail.push([dispId(i),P.loc,Date.now()])}}if(S.trail.length>300)S.trail=S.trail.slice(-300)}}
  const n=lobbyList().length;if(S.sala?.phase==='lobby'&&S.nPl!=null&&n>S.nPl)play('join');S.nPl=n;if(isHost())hostOnPl();render()}
 async function onPriv(box){S.privBox=box;
  if(!box||!S.hk){S.priv=null;render();return}
  let p;try{p=await dec(S.hk,box)}catch(e){return}
- const old=S.priv;S.priv=p;if((!old||old.g!==p.g)&&S.sala?.phase==='play'&&!p.dead&&LS.get('rev:'+S.code)!==p.g){LS.set('rev:'+S.code,p.g);setTimeout(()=>showReveal(p),300)}if(p.dead&&S.mine&&S.mine.dl?.g!==p.g){S.mine.dl={r:S.mine.loc||'conves',g:p.g};saveMine()}const mb0=$('mbox').innerHTML;
+ const old=S.priv;S.priv=p;{const nb=(p.broke||[]).filter(([ix,n])=>!(S.mine?.bkh||[]).includes(n));if(nb.length&&S.mine&&S.sala?.phase==='play'){S.mine.bkh=[...(S.mine.bkh||[]),...nb.map(x=>x[1])];S.mine.done=(S.mine.done||[]).filter(i=>!nb.some(x=>x[0]===i));saveMine();buzz([100,50,100]);setTimeout(()=>toast('Alguém estragou sua tarefa “'+(TASKS[p.tasks?.[nb[0][0]]]?.[1]||'')+'”! Faça de novo.',5000),400)}}if((!old||old.g!==p.g)&&S.sala?.phase==='play'&&!p.dead&&LS.get('rev:'+S.code)!==p.g){LS.set('rev:'+S.code,p.g);setTimeout(()=>showReveal(p),300)}if(p.dead&&S.mine&&S.mine.dl?.g!==p.g){S.mine.dl={r:S.mine.loc||'conves',g:p.g};saveMine()}const mb0=$('mbox').innerHTML;
  if(old&&old.g===p.g){
   if(p.dead&&!old.dead&&p.how==='preso'){buzz([300,100,300]);ask('O Imediato te prendeu',deathScene(pid,'preso','victim')+'<p>Você foi descoberto e cai no mar. Fique quieto até a próxima reunião. Fantasmas ainda podem sabotar.</p>',[['Entendi',null]])}
   if(p.dead&&!old.dead&&p.how==='erro'){buzz([300,100,300]);ask('Prisão errada',deathScene(pid,'erro','victim')+'<p>Você prendeu um inocente e foi jogado ao mar no lugar dele. Fique quieto até a próxima reunião; suas tarefas ainda ajudam.</p>',[['Entendi',null]])}
@@ -380,7 +399,7 @@ async function onPriv(box){S.privBox=box;
   if((p.frzN||0)>(old.frzN||0)){S.frzU=Date.now()+3000;buzz([500]);play('wrong');ask('Buuu!','<p style="font-size:18px">Um fantasma passou por você e você congelou de medo! Espere 3 segundos.</p>',[['…',null]]);setTimeout(()=>{if(/congelou de medo/.test($('mbox').textContent))close()},3000)}
   if((p.cozr||[]).length>(old.cozr||[]).length){const x=p.cozr.at(-1);ask('O grogue da verdade',`<p style="font-size:20px">${esc(nm(x[0]))} ${x[1]?'<b style="color:#c8372d">é amotinado!</b>':'não é amotinado.'}</p><p class="muted">Fica anotado no seu cartão. Cuidado: essa pessoa sabe que recebeu o grogue.</p>`,[['Esconder',null]])}
   if(p.gru&&p.gru.mi!==old.gru?.mi){ask('O Grumete viu',`<p class="muted" style="margin:0 0 8px">Onde cada um estava quando tudo parou:</p><div class="stack">${Object.entries(p.gru.locs).map(([i,r])=>`<div class="row" style="justify-content:space-between">${chip(i)}<b style="flex:none">${ROOMS[r]?.n||'?'}</b></div>`).join('')}</div>`,[['Esconder',null]])}
-  if((p.wit||[]).length>(old.wit||[]).length){const x=p.wit.at(-1);buzz([200,80,200]);ask('Você viu tudo!',`<p style="font-size:19px"><b>${esc(nm(x[0]))}</b> atacou <b>${esc(nm(x[1]))}</b> ${em(x[2])}!</p><p class="muted">Fica anotado no seu cartão. Conte na reunião… se tiver coragem.</p>`,[['Esconder',null]])}
+  if((p.wit||[]).length>(old.wit||[]).length){const x=p.wit.at(-1);buzz([200,80,200]);ask('Você viu tudo!',`<p style="font-size:19px">${x[3]?'Alguém de <b>'+esc(x[3])+'</b>':'<b>'+esc(nm(x[0]))+'</b>'} atacou <b>${esc(nm(x[1]))}</b> ${em(x[2])}!</p><p class="muted">Fica anotado no seu cartão. Conte na reunião… se tiver coragem.</p>`,[['Esconder',null]])}
   if((p.spy||[]).length>(old.spy||[]).length){const x=p.spy.at(-1);ask('Resposta da luneta',`<p style="font-size:20px">${esc(nm(x[0]))} ${x[1]?'<b style="color:#c8372d">é amotinado!</b>':'não é amotinado.'}</p><p class="muted">Fica anotado no seu cartão.</p>`,[['Esconder',null]])}
  if($('mbox').innerHTML!==mb0&&!$('modal').hidden)$('modal').dataset.keep='1';
  }
@@ -441,7 +460,7 @@ const aliveP=id=>S.sala?.alive?.[id]!==false;
 let H=null;
 const saveH=()=>{if(H)LS.set('host:'+S.code,H)};
 function hput(){saveH();return put(salaP(S.code),H.sala)}
-const CFG0={cnt:false,buc:false,ev:true,fome:false,sec:false,dis:true,ven:true,cov:true,con:true,mes:true,coz:false,gru:false,nar:true,m:1,vig:true,med:true,ime:false,cap:false,pap:false,rev:true,mt:120,cd:30,t:4,sc:60,rt:45};
+const CFG0={map:'navio',capt:true,cnt:false,buc:false,ev:true,fome:false,sec:false,dis:true,ven:true,cov:true,con:true,mes:true,coz:false,gru:false,nar:true,m:1,vig:true,med:true,ime:false,cap:false,pap:false,rev:true,mt:120,cd:30,t:4,sc:60,rt:45};
 async function createSala(name){
  let code;for(let i=0;;i++){code=rid(4);try{await netHost(code,true);break}catch(e){if(e?.type!=='unavailable-id'||i>4){toast('Não consegui abrir a sala. Verifique a internet.');return}}}
  const kp=await genKP();
@@ -459,16 +478,16 @@ async function joinSala(code,name){
  await saveMine();render()}
 function hostKey(id){const p=S.pl[id];return p?.pub?shared(H.kp.priv,p.pub):null}
 async function writePriv(id,extra){const k=await hostKey(id);if(!k)return;
- const r=H.roles[id],o={g:H.g,role:r,tasks:H.tasks[id],dead:!!H.dead[id],how:H.how[id]||null,cd:H.cd[id]||0,spy:H.spy[id]||[],spyLeft:H.spyLeft[id]||0,mates:r==='mut'?H.order.filter(x=>x!==id&&H.roles[x]==='mut'):[],healT:r==='med'?H.shield:null,healUsed:r==='med'?!!H.healUsed:false,arrestLeft:H.arrest?.[id]||0,sub:H.sub?.[id]||null,hideLeft:H.hide?.[id]||0,poisoned:(H.poison||[]).filter(x=>x.by===id).map(x=>x.t),capv:H.cap?.[id]||[],wit:H.wit?.[id]||[],cozLeft:H.cozLeft?.[id]||0,kN:(H.st?.kills||[]).filter(k=>k[0]===id).length,kLast:((H.st?.kills||[]).filter(k=>k[0]===id).at(-1)||[])[1]||null,kHow:H.how?.[((H.st?.kills||[]).filter(k=>k[0]===id).at(-1)||[])[1]]||null,chestSpy:H.chestSpy?.[id]||0,cntLeft:H.cntLeft?.[id]||0,booLeft:H.dead[id]&&!H.boo?.[id]?1:0,frzN:H.frz?.[id]||0,coins:H.coins?.[id]||0,coinR:H.coinR?.[id]||null,dragOk:H.dragR?.[id]!==H.sala?.round,noiseOk:H.noiseR?.[id]!==H.sala?.round,cozr:H.cozr?.[id]||[],gru:H.gru?.[id]||null,...(H.msg[id]||{})};
+ const r=H.roles[id],o={g:H.g,role:r,tasks:H.tasks[id],dead:!!H.dead[id],how:H.how[id]||null,cd:H.cd[id]||0,spy:H.spy[id]||[],spyLeft:H.spyLeft[id]||0,mates:r==='mut'?H.order.filter(x=>x!==id&&H.roles[x]==='mut'):[],healT:r==='med'?H.shield:null,healUsed:r==='med'?!!H.healUsed:false,arrestLeft:H.arrest?.[id]||0,sub:H.sub?.[id]||null,hideLeft:H.hide?.[id]||0,poisoned:(H.poison||[]).filter(x=>x.by===id).map(x=>x.t),capv:H.cap?.[id]||[],wit:H.wit?.[id]||[],cozLeft:H.cozLeft?.[id]||0,broke:H.broke?.[id]||[],breakOk:H.breakR?.[id]!==H.sala?.round,kN:(H.st?.kills||[]).filter(k=>k[0]===id).length,kLast:((H.st?.kills||[]).filter(k=>k[0]===id).at(-1)||[])[1]||null,kHow:H.how?.[((H.st?.kills||[]).filter(k=>k[0]===id).at(-1)||[])[1]]||null,chestSpy:H.chestSpy?.[id]||0,cntLeft:H.cntLeft?.[id]||0,booLeft:H.dead[id]&&!H.boo?.[id]?1:0,frzN:H.frz?.[id]||0,coins:H.coins?.[id]||0,coinR:H.coinR?.[id]||null,dragOk:H.dragR?.[id]!==H.sala?.round,noiseOk:H.noiseR?.[id]!==H.sala?.round,cozr:H.cozr?.[id]||[],gru:H.gru?.[id]||null,...(H.msg[id]||{})};
  return put(privP(S.code,id),await enc(k,o))}
 const coinRoom=x=>{const rs=Object.keys(ROOMS).filter(r=>r!=='conves'&&r!==x);return rs[Math.floor(rnd()*rs.length)]};
 async function hostStart(){
  const ids=lobbyList(),n=ids.length,c=H.sala.cfg;if(n<4){toast('Precisa de pelo menos 4 pessoas.');return}
  const m=Math.min(c.m,Math.ceil(n/2)-1),sh=shuf(ids.slice()),roles={};ids.forEach(i=>roles[i]='crew');let k=0;
  for(let i=0;i<m;i++)roles[sh[k++]]='mut';for(const r of ['vig','med','ime','cap','coz','gru','cnt'])if(c[r]&&k<n-1)roles[sh[k++]]=r;if(c.pap&&n>=6&&k<n)roles[sh[k++]]='pap';if(c.buc&&n>=6&&k<n-1)roles[sh[k++]]='buc';
- const tasks={};ids.forEach(i=>tasks[i]=shuf(TASKS.map((_,j)=>j)).slice(0,c.t));
+ setMap(c.map);const tasks={};ids.forEach(i=>tasks[i]=shuf(TASKS.map((_,j)=>j).filter(j=>ROOMS[TASKS[j][2]])).slice(0,c.t));
  const honest=ids.filter(i=>HON.includes(roles[i])),now=Date.now();
- Object.assign(H,{order:ids,roles,tasks,dead:{},how:{},cd:{},spy:{},spyLeft:{},msg:{},pend:[],seen:{},bells:{},mi:0,shield:null,healUsed:false,arrest:{},cap:{},wit:{},sub:{},hide:{},poison:[],killer:{},cozLeft:{},cozr:{},gru:{},st:{kills:[],fix:{}},tog:{},alibi:[],nextEv:now+(70+rnd()*30)*1000,boo:{},frz:{},chestSpy:{},coins:{},coinR:{},dragR:{},noiseR:{},cntLeft:{}});
+ Object.assign(H,{order:ids,roles,tasks,dead:{},how:{},cd:{},spy:{},spyLeft:{},msg:{},pend:[],seen:{},bells:{},mi:0,shield:null,healUsed:false,arrest:{},cap:{},wit:{},sub:{},hide:{},poison:[],killer:{},cozLeft:{},cozr:{},gru:{},st:{kills:[],fix:{}},tog:{},alibi:[],rp:[],rpStart:now,lastL:{},broke:{},breakR:{},nextEv:now+(70+rnd()*30)*1000,boo:{},frz:{},chestSpy:{},coins:{},coinR:{},dragR:{},noiseR:{},cntLeft:{}});
  {const sb=shuf(['dis','ven','cov','con','mes'].filter(k=>c[k]));shuf(ids.filter(i=>roles[i]==='mut')).forEach((i,j)=>{if(sb[j]){H.sub[i]=sb[j];if(sb[j]==='cov')H.hide[i]=2}})}
  ids.forEach(i=>{if(roles[i]==='mut')H.cd[i]=now+c.cd*1000;if(roles[i]==='vig')H.spyLeft[i]=2;if(roles[i]==='ime')H.arrest[i]=1;if(roles[i]==='coz')H.cozLeft[i]=1;if(roles[i]==='cnt')H.cntLeft[i]=1;if(roles[i]==='buc'){H.coins[i]=0;H.coinR[i]=coinRoom()}H.seen[i]=S.pl[i]?.act?.n||null});
  const names={};ids.forEach(i=>names[i]=S.pl[i].name);
@@ -482,6 +501,7 @@ async function hostOnPl(){
  for(const id of H.order)if(!NET.privSent.has(id)&&S.pl[id]?.pub){NET.privSent.add(id);writePriv(id)}
  for(const id of H.order){const p=S.pl[id];if(!p)continue;
   if(p.act?.n&&p.act.n!==H.seen[id]){H.seen[id]=p.act.n;saveH();try{const k=await hostKey(id);await hostAct(id,await dec(k,p.act))}catch(e){console.warn(e)}}
+  if(sa.phase==='play'&&p.round===H.g+':'+sa.round&&p.loc&&!H.dead[id]&&H.lastL&&H.lastL[id]!==p.loc){H.lastL[id]=p.loc;rpPush(0,H.order.indexOf(id),p.loc)}
   if(sa.phase==='play'&&p.report&&p.round===H.g+':'+sa.round&&!H.dead[id]&&sa.sab?.k!=='badalo'){const b=(sa.bodies||[]).find(x=>x.id===p.report&&x.room===p.loc);if(b){await meeting('report',id,b);return}}
   if(sa.phase==='play'&&p.g===H.g&&p.bell===H.g&&!H.bells[id]&&!H.dead[id]&&!sa.sab){H.bells[id]=1;await meeting('bell',id)}}
  if(sa.phase==='play'||sa.phase==='meet'||sa.phase==='res'){
@@ -504,10 +524,16 @@ async function hostAct(id,a){const sa=H.sala,now=Date.now();if(sa.phase!=='play'
   return hput()}
  if(a.type==='boo'&&H.dead[id]&&!H.boo?.[id]){const t=a.t;if(!H.order.includes(t)||H.dead[t]||here(t)!==here(id)){H.msg[id]={msg:'Essa pessoa não está mais aqui.',msgN:now};saveH();return writePriv(id)}
   (H.boo=H.boo||{})[id]=1;(H.frz=H.frz||{})[t]=(H.frz[t]||0)+1;H.msg[id]={msg:'Buuu! '+nm(t)+' congelou de medo por 3 segundos.',msgN:now};saveH();await writePriv(id);return writePriv(t)}
+ if(a.type==='wh'&&H.dead[id]&&H.roles[id]==='mut'){const txt=a.t&&H.order.includes(a.t)?'Cuidado com '+nm(a.t)+'.':SUSS[a.k|0];if(txt)for(const m of H.order)if(m!==id&&H.roles[m]==='mut'){H.msg[m]={msg:'🤫 '+nm(id)+': '+txt,msgN:now};await writePriv(m)}return}
  if(H.dead[id])return;
  if(a.type==='drag'&&H.roles[id]==='mut'&&H.dragR?.[id]!==sa.round){const b=(sa.bodies||[]).find(x=>x.id===a.t);
-  if(!b||here(id)!==b.room||!ADJ[b.room]?.includes(a.to)){H.msg[id]={msg:'Não deu para arrastar.',msgN:now};saveH();return writePriv(id)}
+  if(!b||here(id)!==b.room||!adjOf(b.room).includes(a.to)){H.msg[id]={msg:'Não deu para arrastar.',msgN:now};saveH();return writePriv(id)}
   (H.dragR=H.dragR||{})[id]=sa.round;b.room=a.to;saveH();await writePriv(id);return hput()}
+ if(a.type==='break'&&H.roles[id]==='mut'&&H.breakR?.[id]!==sa.round){const room=here(id),c=[];
+  for(const x of H.order){if(x===id||H.dead[x]||!HON.includes(H.roles[x]))continue;const dn=new Set(S.pl[x]?.g===H.g?S.pl[x].done||[]:[]);(H.tasks[x]||[]).forEach((ti,ix)=>{if(dn.has(ix)&&TASKS[ti][2]===room)c.push([x,ix])})}
+  if(!c.length){H.msg[id]={msg:'Nenhuma tarefa feita nesta sala para estragar.',msgN:now};saveH();return writePriv(id)}
+  const[x,ix]=c[Math.floor(rnd()*c.length)];(H.breakR=H.breakR||{})[id]=sa.round;H.bkN=(H.bkN||0)+1;(H.broke=H.broke||{})[x]=[...(H.broke[x]||[]),[ix,H.bkN]];H.msg[id]={msg:'Você estragou "'+TASKS[H.tasks[x][ix]][1]+'" de '+nm(x)+'.',msgN:now};saveH();await writePriv(id);return writePriv(x)}
+ if(a.type==='wh'&&H.roles[id]==='mut'&&!H.dead[id]){const txt=a.t&&H.order.includes(a.t)?'Cuidado com '+nm(a.t)+'.':SUSS[a.k|0];if(!txt)return;for(const m of H.order)if(m!==id&&H.roles[m]==='mut'){H.msg[m]={msg:'🤫 '+nm(id)+': '+txt,msgN:now};await writePriv(m)}H.msg[id]={msg:'Sussurro enviado.',msgN:now};saveH();return writePriv(id)}
  if(a.type==='noise'&&H.roles[id]==='mut'&&H.noiseR?.[id]!==sa.round&&ROOMS[a.r]){(H.noiseR=H.noiseR||{})[id]=sa.round;sa.noise={id:rid(6),room:a.r};saveH();await writePriv(id);return hput()}
  if(a.type==='lock'&&H.roles[id]==='cnt'&&(H.cntLeft?.[id]||0)>0){const r=here(id);if(!r)return;H.cntLeft[id]=0;sa.lock={id:rid(6),room:r,until:now+20000};saveH();await writePriv(id);return hput()}
  if(a.type==='coin'&&H.roles[id]==='buc'&&here(id)&&here(id)===H.coinR?.[id]&&(H.coins[id]||0)<3){H.coins[id]++;H.coinR[id]=H.coins[id]<3?coinRoom(H.coinR[id]):null;H.msg[id]={msg:H.coins[id]<3?'Moeda '+H.coins[id]+' de 3! A próxima está '+em(H.coinR[id])+'.':'Você tem as 3 moedas! Agora só precisa sobreviver.',msgN:now};saveH();return writePriv(id)}
@@ -524,9 +550,9 @@ async function hostAct(id,a){const sa=H.sala,now=Date.now();if(sa.phase!=='play'
   const room=here(id);if(!room||here(t)!==room)return fail('Essa pessoa não está mais aqui.');
   if(H.shield===t){H.cd[id]=now+sa.cfg.cd*1000;const md=H.order.find(x=>H.roles[x]==='med');if(md){H.msg[md]={msg:'Você salvou '+nm(t)+' de um ataque!',msgN:now};await writePriv(md)}return fail('Seu alvo estava protegido pelo médico!')}
   if(H.sub?.[id]==='ven'){if((H.poison||[]).some(x=>x.t===t))return fail('Essa pessoa já está envenenada.');H.cd[id]=now+sa.cfg.cd*1000;(H.poison=H.poison||[]).push({t,by:id,at:now+25000});H.msg[id]={msg:'Veneno servido. Faz efeito em 25 segundos: saia de perto!',msgN:now};saveH();return writePriv(id)}
-  H.dead[t]=1;H.how[t]='atk';(H.killer=H.killer||{})[t]=id;H.st?.kills.push([id,t]);H.cd[id]=now+sa.cfg.cd*1000;H.pend.push({id:t,at:now+(90+rnd()*30)*1000});H.msg[id]={msg:'Ataque certeiro. Disfarce!',msgN:now};
-  sa.bodies=[...(sa.bodies||[]),{id:t,room}];
-  const wits=H.order.filter(x=>x!==id&&x!==t&&!H.dead[x]&&here(x)===room);wits.forEach(x=>(H.wit[x]=H.wit[x]||[]).push([id,t,room]));saveH();
+  H.dead[t]=1;H.how[t]='atk';(H.killer=H.killer||{})[t]=id;rpPush(1,H.order.indexOf(id),H.order.indexOf(t),room);H.st?.kills.push([id,t]);H.cd[id]=now+sa.cfg.cd*1000;H.pend.push({id:t,at:now+(90+rnd()*30)*1000});H.msg[id]={msg:'Ataque certeiro. Disfarce!',msgN:now};
+  sa.bodies=[...(sa.bodies||[]),{id:t,room,at:Date.now()}];
+  const wits=H.order.filter(x=>x!==id&&x!==t&&!H.dead[x]&&here(x)===room);const dzk=(S.pl[id]?.dz?.u||0)>now&&H.order.includes(S.pl[id].dz.as)?S.pl[id].dz.as:id;wits.forEach(x=>{let v=null;if(rnd()<.35){const o=shuf(H.order.filter(y=>y!==dzk&&y!==t&&!H.dead[y]))[0];if(o)v=shuf([COLN[H.order.indexOf(dzk)%15],COLN[H.order.indexOf(o)%15]]).join(' ou ')}(H.wit[x]=H.wit[x]||[]).push([dzk,t,room,v])});saveH();
   await writePriv(t);await writePriv(id);for(const x of wits)await writePriv(x);if(!(await checkWin()))await hput()}
  if(a.type==='hide'&&H.sub?.[id]==='cov'&&(H.hide[id]||0)>0){const b=(sa.bodies||[]).find(x=>x.id===a.t);
   if(!b||here(id)!==b.room){H.msg[id]={msg:'Esse corpo não está aqui.',msgN:now};saveH();return writePriv(id)}
@@ -542,9 +568,10 @@ async function hostAct(id,a){const sa=H.sala,now=Date.now();if(sa.phase!=='play'
   if(H.dead[t]||here(t)!==here(id)){H.msg[id]={msg:'Essa pessoa não está mais aqui.',msgN:now};saveH();return writePriv(id)}
   H.cozLeft[id]=0;(H.cozr[id]=H.cozr[id]||[]).push([t,H.roles[t]==='mut'&&H.sub?.[t]!=='dis']);H.msg[t]={msg:'O Cozinheiro te serviu um grogue da verdade… agora ele sabe de que lado você está.',msgN:now};saveH();await writePriv(id);await writePriv(t);return}
  if(a.type==='spy'&&((H.roles[id]==='vig'&&(H.spyLeft[id]||0)>0)||(H.chestSpy?.[id]||0)>0)&&H.order.includes(a.t)&&a.t!==id){if(H.roles[id]==='vig'&&H.spyLeft[id]>0)H.spyLeft[id]--;else H.chestSpy[id]--;(H.spy[id]=H.spy[id]||[]).push([a.t,H.roles[a.t]==='mut'&&H.sub?.[a.t]!=='dis']);saveH();await writePriv(id)}}
+const rpPush=(...a)=>{if(H?.rpStart)(H.rp=H.rp||[]).push([Math.round((Date.now()-H.rpStart)/1000),...a])};
 async function poisonDie(x,late){const sa=H.sala,t=x.t;if(H.dead[t])return;
- H.dead[t]=1;H.how[t]='ven';(H.killer=H.killer||{})[t]=x.by;H.st?.kills.push([x.by,t]);const room=here(t)||'conves';
- if(late)H.pend.push({id:t,at:0});else{sa.bodies=[...(sa.bodies||[]),{id:t,room}];H.pend.push({id:t,at:Date.now()+(90+rnd()*30)*1000})}
+ H.dead[t]=1;H.how[t]='ven';(H.killer=H.killer||{})[t]=x.by;H.st?.kills.push([x.by,t]);const room=here(t)||'conves';rpPush(1,H.order.indexOf(x.by),H.order.indexOf(t),room);
+ if(late)H.pend.push({id:t,at:0});else{sa.bodies=[...(sa.bodies||[]),{id:t,room,at:Date.now()}];H.pend.push({id:t,at:Date.now()+(90+rnd()*30)*1000})}
  saveH();await writePriv(t);await writePriv(x.by)}
 async function poisonDue(now){const due=H.poison.filter(x=>x.at<=now);H.poison=H.poison.filter(x=>x.at>now);for(const x of due)await poisonDie(x,false);if(!(await checkWin()))await hput()}
 async function meeting(reason,caller,body){const sa=H.sala;
@@ -556,18 +583,18 @@ async function meeting(reason,caller,body){const sa=H.sala;
  sa.alive=Object.fromEntries(H.order.map(i=>[i,!H.dead[i]]));
  const aliv=H.order.filter(i=>!H.dead[i]),mleft=aliv.filter(i=>H.roles[i]==='mut').length;
  let clue=null;if(reason==='report'&&body){const k=H.killer?.[body.id];if(k){const opts=[];const kr=here(k);
-  if(kr&&kr!==body.room)opts.push('Pegadas molhadas saem '+em(body.room).replace(/^n(a|o) /,'d$1 ')+' e vão '+({gavea:'para a',timao:'para o',conves:'para o',proa:'para a',cabine:'para a',cozinha:'para a',paiol:'para o',porao:'para o'}[kr])+' '+ROOMS[kr].n+'.');
+  if(kr&&kr!==body.room)opts.push('Pegadas molhadas saem '+em(body.room).replace(/^n(a|o) /,'d$1 ')+' e vão '+({enfermaria:'para a',arsenal:'para o',gavea:'para a',timao:'para o',conves:'para o',proa:'para a',cabine:'para a',cozinha:'para a',paiol:'para o',porao:'para o'}[kr])+' '+ROOMS[kr].n+'.');
   const others=shuf(aliv.filter(i=>i!==k&&i!==body.id));const cn=i=>COLN[H.order.indexOf(i)%15];
   if(others.length>=1){const pair=H.sub?.[k]==='dis'&&others.length>=2?[others[0],others[1]]:[k,others[0]];shuf(pair);opts.push('Um fio de pano '+cn(pair[0])+' ou '+cn(pair[1])+' preso no corpo.')}
   if(opts.length)clue=opts[Math.floor(rnd()*opts.length)]}}
  for(const g of H.order.filter(x=>H.roles[x]==='gru'&&!H.dead[x])){H.gru[g]={mi:H.mi,locs:Object.fromEntries(aliv.filter(i=>i!==g).map(i=>[i,here(i)||'?']))};await writePriv(g)}
  const alibi=shuf((H.alibi||[]).map(k=>k.split('|')).filter(([a,b])=>!H.dead[a]&&!H.dead[b])).slice(0,3);
- sa.meet={id:H.mi,reason,caller:caller||null,body:body||null,found,lost,ends:Date.now()+sa.cfg.mt*1000,nalive:aliv.length,mleft,clue,alibi};sa.ev=null;sa.lock=null;sa.noise=null;sa.phase='meet';sa.bodies=[];sa.sab=null;sa.lastFix=null;sa.res=null;await hput()}
+ sa.meet={id:H.mi,reason,caller:caller||null,body:body||null,found,lost,ends:Date.now()+sa.cfg.mt*1000,nalive:aliv.length,mleft,clue,alibi};sa.ev=null;sa.lock=null;sa.noise=null;sa.tide=null;sa.night=null;H.lastL={};rpPush(2);if(sa.cfg.capt)sa.meet.capt=shuf(aliv.slice())[0];sa.phase='meet';sa.bodies=[];sa.sab=null;sa.lastFix=null;sa.res=null;await hput()}
 async function endMeeting(){const sa=H.sala,mid=sa.meet.id,alive=H.order.filter(i=>!H.dead[i]),votes=[],tally={};
- for(const v of alive){const x=S.pl[v]?.vote;if(x?.m===mid&&(x.t==='skip'||alive.includes(x.t))){votes.push([v,x.t]);tally[x.t]=(tally[x.t]||0)+1}}
+ for(const v of alive){const x=S.pl[v]?.vote;if(x?.m===mid&&(x.t==='skip'||alive.includes(x.t))){votes.push([v,x.t]);tally[x.t]=(tally[x.t]||0)+(sa.meet.capt===v?2:1)}}
  let best=null,top=0,tie=false;for(const[t,c]of Object.entries(tally)){if(c>top){top=c;best=t;tie=false}else if(c===top)tie=true}
  const out=!tie&&best&&best!=='skip'?best:null;
- sa.res={out,role:out&&sa.cfg.rev?(H.sub?.[out]||H.roles[out]):null,votes:sa.cfg.sec?[]:votes,tally:sa.cfg.sec?Object.entries(tally):null,nv:votes.length,tie,until:Date.now()+8000};sa.phase='res';
+ sa.res={out,role:out&&sa.cfg.rev?(H.sub?.[out]||H.roles[out]):null,votes:sa.cfg.sec?[]:votes,tally:sa.cfg.sec?Object.entries(tally):null,nv:votes.length,tie,until:Date.now()+(out?16000:8000)};sa.phase='res';if(out)rpPush(3,H.order.indexOf(out));
  if(out){H.dead[out]=1;H.how[out]='vote';sa.alive[out]=false;saveH();await writePriv(out);}sa.res.mleft=H.order.filter(i=>!H.dead[i]&&H.roles[i]==='mut').length;if(out){
   if(H.roles[out]==='pap')return win('pap',nm(out)+' era o Papagaio e queria mesmo ser expulso!')}
  if(!(await checkWin()))await hput()}
@@ -578,7 +605,7 @@ async function checkWin(){const a=H.order.filter(i=>!H.dead[i]),m=a.filter(i=>H.
  if(m===0){await win('crew','Todos os amotinados foram jogados ao mar.');return true}
  if(m>=o){await win('mut','Os amotinados agora são tantos quanto os marujos e tomaram o navio.');return true}
  return false}
-async function win(who,why){const sa=H.sala;
+async function win(who,why){const sa=H.sala;sa.replay={ev:H.rp||[]};
  const buc=H.order.find(i=>H.roles[i]==='buc'&&!H.dead[i]&&(H.coins?.[i]||0)>=3)||null;
  const wn=H.order.filter(i=>{const r=H.roles[i];return who==='crew'?HON.includes(r):who==='mut'?r==='mut':r===who});if(buc)wn.push(buc);
  sa.score={...(sa.score||{})};sa.scoreN={...(sa.scoreN||{})};wn.forEach(i=>{sa.score[i]=(sa.score[i]||0)+1;sa.scoreN[i]=nm(i)});sa.stats={kills:H.st?.kills||[],fix:H.st?.fix||{},tasks:Object.fromEntries(H.order.filter(i=>HON.includes(H.roles[i])).map(i=>[i,S.pl[i]?.g===H.g?new Set(S.pl[i].done||[]).size:0]))};sa.phase='over';sa.win={who,why,buc};sa.reveal={...H.roles,...(H.sub||{})};sa.sab=null;sa.alive=Object.fromEntries(H.order.map(i=>[i,!H.dead[i]]));sa.meet=null;await hput()}
@@ -593,9 +620,10 @@ setInterval(async()=>{if(!isHost()||!H.order)return;const sa=H.sala,now=Date.now
  else if(sa.phase==='res'&&now>=sa.res.until)await resume()}finally{tickBusy=false}},1000);
 let tickBusy=false;
 async function seaEvent(now){const sa=H.sala,al=H.order.filter(i=>!H.dead[i]);H.nextEv=now+(80+rnd()*40)*1000;
- const ks=['mar','bau'];if(al.length>=4)ks.push('inimigo');const k=ks[Math.floor(rnd()*ks.length)];
+ const ks=['mar','bau','mare','noite'];if(al.length>=4)ks.push('inimigo');const k=ks[Math.floor(rnd()*ks.length)];
  if(k==='inimigo')sa.sab={k:'inimigo',id:rid(6),by:null,ends:now+40000,need:Math.min(3,al.length-1),fixers:[],got:[],prevCd:sa.sabCd};
  else sa.ev={k,id:rid(6),room:k==='bau'?shuf(Object.keys(ROOMS).filter(r=>r!=='conves'))[0]:null,until:now+(k==='bau'?30000:6000)};
+ if(k==='mare')sa.tide={until:now+45000};if(k==='noite')sa.night={until:now+30000};
  saveH();await hput()}
 setInterval(()=>{if(!isHost()||!H.order)return;const sa=H.sala,now=Date.now();if(sa.phase!=='play')return;
  const al=H.order.filter(i=>!H.dead[i]&&!((S.pl[i]?.bar?.u||0)>now));H.tog=H.tog||{};H.alibi=H.alibi||[];
@@ -611,7 +639,7 @@ V.home=()=>`<div class="hero"><h1>Motim a bordo</h1><p>Todos na mesma mesa, cada
  <button id="b-new" ${S.dbs!=='ok'?'disabled':''}>Criar sala</button>
  <button class="alt" id="b-join" ${S.dbs!=='ok'?'disabled':''}>Entrar numa sala</button>
  <button class="ghost" id="b-rules">Como jogar</button>
- <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p><p class="muted" style="font-size:12px;opacity:.6">Versão 12</p></main>`;
+ <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p><p class="muted" style="font-size:12px;opacity:.6">Versão 13</p></main>`;
 const dbNote=()=>S.dbs==='none'?'<div class="warn"><b>Sem conexão.</b><br>Não consegui carregar a parte de rede do jogo. Verifique a internet e recarregue a página.</div>':'';
 V.form=()=>{const c=S.form==='create';return`<main class="stack"><div class="top"><h2>${c?'Criar sala':'Entrar'}</h2><button class="ghost" data-go="home">Voltar</button></div>
 ${c?'':`<div><label for="code">Código da sala</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••" value="${esc(PRECODE)}"></div>`}
@@ -625,6 +653,7 @@ V.rules=()=>`<main class="stack rules"><div class="top"><h2>Como jogar</h2><butt
 <p><b>Som:</b> o botão redondo no canto liga e desliga os sons. Ações secretas (atacar, espiar, proteger, prender, escotilhas) não fazem nenhum som diferente, para ninguém na mesa ouvir.</p>
 <h3>Mais coisas a bordo</h3><p><b>Pistas:</b> quem reporta um corpo pode encontrar uma pista sobre o atacante (pegadas ou um fio de pano). <b>Tarefas em dupla:</b> Içar a vela e Carregar o canhão só funcionam com outra pessoa na sala. <b>Luneta da Gávea:</b> quem está na Gávea pode ver o navio todo por 6 segundos, com recarga. <b>Modo rápido</b> e <b>Narrador</b> ficam no saguão do anfitrião.</p>
 <p><b>Diário de bordo:</b> no Timão dá para ver quem entrou em cada sala nos últimos 30 segundos. <b>Álibis:</b> quem fica 20 segundos seguidos na mesma sala com alguém aparece junto na reunião. <b>Amotinados</b> podem arrastar um corpo para a sala vizinha e fazer um barulho falso em outra sala, uma vez de cada por rodada. <b>Fantasmas</b> podem assombrar uma vez e congelar alguém por 3 segundos.</p><p><b>Eventos do mar:</b> de tempos em tempos vem uma onda gigante que joga cada um numa sala, um baú de tesouro (dá um poder para quem abrir primeiro) ou um navio inimigo (três pessoas no Paiol disparam os canhões; se falharem, os amotinados recarregam as facas). <b>Fome</b> e <b>votos secretos</b> são opções do saguão. Vitórias entram no placar da noite e liberam acessórios para o seu pirata.</p>
+<p><b>Mais novidades:</b> no Porão dá para ligar uma câmera que quem está no Timão vê ao vivo. Depois de um ataque aparecem pegadas 👣 no mapa para quem está perto. Às vezes a testemunha só vê a cor da roupa. Amotinados podem se disfarçar de outra pessoa por 20 s, estragar uma tarefa já feita e sussurrar recados prontos para os parceiros. Na reunião dá para acusar alguém, um Capitão sorteado tem voto que vale 2 e quem anda na prancha pode deixar uma última palavra. Eventos novos: maré baixa (passagens mudam) e noite (sem lanterna da Cozinha você não vê ninguém). O Galeão é um navio maior, com Enfermaria e Arsenal. Use as reações 😂🤔👉 no mapa, ganhe medalhas e veja o replay da viagem no fim.</p>
 <h3>Reunião</h3><p>Todos discutem e votam no celular. Quem tiver mais votos anda na prancha; empate ou maioria de “pular” não expulsa ninguém. Fantasmas não falam nem votam.</p>
 <h3>Quem vence</h3><p><b>Tripulação:</b> terminar todas as tarefas ou expulsar todos os amotinados. <b>Amotinados:</b> ficar em número igual ao dos outros vivos, ou afundar o navio com o rombo. <b>Papagaio:</b> ser expulso na votação. <b>Bucaneiro:</b> estar vivo no fim com 3 moedas.</p></div></main>`;
 V.sala=()=>(S.code&&!NET.host&&NET.code&&!NET.ready&&S.sala?'<div class="warn" style="margin:8px 12px 0"><b>Reconectando ao anfitrião…</b> O celular de quem criou a sala precisa estar com o jogo aberto.</div>':'')+V.sala0();
@@ -640,52 +669,61 @@ P.lobby=()=>{const s=S.sala,ids=lobbyList(),host=s.host===pid,c=s.cfg,me=S.mine&
 <div class="card" style="text-align:center"><div class="muted">Código da sala</div><div class="big">${esc(S.code)}</div><p class="muted" style="margin:0">Os amigos abrem o link, tocam em Entrar numa sala e digitam este código.</p><button id="b-share" class="ghost" style="margin-top:12px;width:100%">Convidar amigos</button>${NET.host?'<p class="muted" style="margin:10px 0 0"><b>Deixe esta tela aberta.</b> Depois de mandar o convite, volte para o jogo: com ele fechado no seu celular, ninguém consegue entrar.</p>':''}</div>
 <div class="card stack"><h3>A bordo (${ids.length})</h3><div class="chips">${ids.map(i=>chip(i)).join('')||'<span class="muted">Ninguém ainda.</span>'}</div>${me?'':'<p class="muted">Entrando…</p>'}</div>
 ${scoreCard(s)}
+${me?medalCard():''}
 ${me?`<div class="card stack"><h3>Acessório</h3><div class="accs">${ACC.map((a,k)=>{const w=s.score?.[pid]||0,ok=w>=a[2];return`<button class="ghost ${(S.mine?.acc|0)===k?'sel':''}" data-acc="${k}" ${ok?'':'disabled'}>${a[0]} ${a[1]}${ok?'':` (${a[2]} vitória${a[2]>1?'s':''})`}</button>`}).join('')}</div><p class="muted" style="margin:0">Ganhe partidas para liberar mais.</p></div>`:''}
 ${me?`<div class="card stack"><h3>Seu pirata</h3><div class="pirs">${PIRS.map((P,k)=>`<button class="${avIdx(pid)===k?'sel':''}" data-av="${k}" aria-label="${esc(P.n)}" title="${esc(P.n)}">${pirSVG(k)}</button>`).join('')}</div><p class="muted" style="margin:0">${esc(PIRS[avIdx(pid)].n)}</p></div>`:''}
-${host?`<button class="alt" id="b-quick">Modo rápido (partidas de ~5 min)</button><div class="card">${st('m','Amotinados',1,1,3)}${st('t','Tarefas por pessoa',1,2,8)}${st('mt','Tempo de reunião',30,60,300,'s')}${st('cd','Recarga do ataque',10,10,90,'s')}${st('sc','Recarga da sabotagem',15,30,180,'s')}${st('rt','Tempo para salvar o navio',5,20,90,'s')}
+${host?`<button class="alt" id="b-quick">Modo rápido (partidas de ~5 min)</button><div class="card"><b>Mapa</b><div class="row" style="gap:8px;margin:6px 0 12px">${Object.entries(MAPS).map(([k,M])=>`<button class="${(c.map||'navio')===k?'':'ghost'}" data-map="${k}">${M.n} <small>(${Object.keys(M.rooms).length} salas)</small></button>`).join('')}</div>${st('m','Amotinados',1,1,3)}${st('t','Tarefas por pessoa',1,2,8)}${st('mt','Tempo de reunião',30,60,300,'s')}${st('cd','Recarga do ataque',10,10,90,'s')}${st('sc','Recarga da sabotagem',15,30,180,'s')}${st('rt','Tempo para salvar o navio',5,20,90,'s')}
 ${[['vig','Vigia','espia se alguém é amotinado'],['med','Médico de bordo','protege uma pessoa por rodada'],['ime','Imediato','prende alguém uma vez, com risco'],['cap','Capelão','descobre o papel de quem morreu'],['coz','Cozinheiro','grogue da verdade, 1 vez'],['gru','Grumete','vê onde cada um estava'],['cnt','Contramestre','tranca uma sala, 1 vez']].map(([k,l,d])=>`<label class="tog"><span>${l} <small>(${d})</small></span><input type="checkbox" data-ck="${k}" ${c[k]?'checked':''}></label>`).join('')}
 <h3 style="margin:14px 0 4px">Papéis dos amotinados</h3><p class="muted" style="margin:0 0 6px">Cada amotinado recebe um destes, se estiver ligado.</p>
 ${[['dis','Disfarçado','engana a luneta e a prisão'],['ven','Envenenador','o alvo cai 25 s depois'],['cov','Coveiro','some com corpos'],['con','Contrabandista','se esconde num barril'],['mes','Sabotador-mestre','recarga de sabotagem pela metade']].map(([k,l,d])=>`<label class="tog"><span>${l} <small>(${d})</small></span><input type="checkbox" data-ck="${k}" ${c[k]?'checked':''}></label>`).join('')}
 <h3 style="margin:14px 0 4px">Outros</h3>
 <label class="tog"><span>Papagaio <small>(6+ jogadores)</small></span><input type="checkbox" data-ck="pap" ${c.pap?'checked':''}></label>
 <label class="tog"><span>Bucaneiro <small>(6+ jogadores, caça moedas)</small></span><input type="checkbox" data-ck="buc" ${c.buc?'checked':''}></label>
-<label class="tog"><span>Eventos do mar <small>(onda, baú, navio inimigo)</small></span><input type="checkbox" data-ck="ev" ${c.ev?'checked':''}></label>
+<label class="tog"><span>Eventos do mar <small>(onda, baú, navio inimigo, maré baixa, noite)</small></span><input type="checkbox" data-ck="ev" ${c.ev?'checked':''}></label>
 <label class="tog"><span>Fome <small>(comer na Cozinha a cada 2 min)</small></span><input type="checkbox" data-ck="fome" ${c.fome?'checked':''}></label>
 <label class="tog"><span>Votos secretos</span><input type="checkbox" data-ck="sec" ${c.sec?'checked':''}></label>
+<label class="tog"><span>Capitão da rodada <small>(um sorteado por reunião, voto vale 2)</small></span><input type="checkbox" data-ck="capt" ${c.capt?'checked':''}></label>
 <label class="tog"><span>Narrador <small>(este celular anuncia em voz alta)</small></span><input type="checkbox" data-ck="nar" ${c.nar?'checked':''}></label>
 <label class="tog" style="border:0"><span>Mostrar o papel de quem é expulso</span><input type="checkbox" data-ck="rev" ${c.rev?'checked':''}></label></div>
 <button id="b-start" ${ids.length<4?'disabled':''}>${ids.length<4?`Faltam ${4-ids.length} para começar`:'Zarpar!'}</button>
 <p class="muted">Você é o anfitrião: deixe esta página aberta e a tela ligada durante a partida.</p>`
 :`<p class="muted" style="text-align:center">Esperando ${esc(nm(s.host))} zarpar…</p>`}</main>`};
 P.play=()=>{const s=S.sala,pv=S.priv,dead=pv?.dead,[d,t]=s.prog||[0,1],sb=s.sab,SB=sb&&SABS[sb.k],fog=sb?.k==='neblina',fixed=sb&&S.mine?.fix?.s===sb.id;
- const bodyIds=(s.bodies||[]).map(b=>b.id),hereN=fog?0:s.order.filter(i=>i!==pid&&aliveP(i)&&!bodyIds.includes(i)&&!((S.pl[i]?.bar?.u||0)>Date.now())&&S.pl[i]?.loc===S.mine?.loc&&S.pl[i]?.round===S.mine?.round).length,bellDis=dead||S.mine?.bell===s.g||sb||S.mine?.loc!=='conves';
+ const bodyIds=(s.bodies||[]).map(b=>b.id),hereN=fog||(nightOn()&&!hasLan()&&!dead)?0:s.order.filter(i=>i!==pid&&aliveP(i)&&!bodyIds.includes(i)&&!((S.pl[i]?.bar?.u||0)>Date.now())&&S.pl[i]?.loc===S.mine?.loc&&S.pl[i]?.round===S.mine?.round).length,bellDis=dead||S.mine?.bell===s.g||sb||S.mine?.loc!=='conves';
  return`<main class="stack playm"><div class="hudtop">${chip(pid)}<span class="pill">${ic(AI.pin,16)}${ROOMS[S.mine?.loc||'conves'].n}</span><button class="ghost" id="b-leave">Sair</button></div>
 ${sb?`<div class="banner"><h2>${ic(SICO[sb.k]||AI.sab,28)} ${SB.n}!</h2><p style="margin:4px 0">${SB.d}</p><div class="timer" style="color:#fff;font-size:56px" data-ends="${sb.ends}"></div>
 ${sabBox(sb,SB,dead,fixed)}</div>`:''}
 ${fog?'':`<div class="prog"><span>Tarefas da tripulação</span><div class="bar"><i style="width:${Math.round(d/t*100)}%"></i></div><b>${d}/${t}</b></div>`}
 <div class="cols"><div class="stack">${mapCard()}</div><div class="stack">
+${tideOn()?'<div class="card" style="border-color:#2b6cb0"><b>🌊 Maré baixa!</b> Algumas passagens fecharam e outras abriram.</div>':''}${nightOn()?`<div class="card" style="background:#0b1418;color:#e8e2cf"><b>🌙 Luzes apagadas.</b> ${hasLan()?'Sua lanterna está acesa.':'Pegue uma lanterna na Cozinha para ver quem está perto.'}</div>`:''}
 ${hungry()?'<div class="banner"><b>Você está com fome!</b> Anda devagar até comer na Cozinha.</div>':s.cfg.fome&&!dead&&S.fedT&&Date.now()-S.fedT>100000?'<div class="card"><b>A fome está chegando…</b> Passe na Cozinha logo.</div>':''}
 ${dead?`<div class="banner sea"><b>Você é um fantasma.</b> Não fale nem vote. ${HON.includes(pv.role)?'Suas tarefas ainda ajudam a tripulação.':''}</div>`:''}
 <h3 style="margin:4px 0 0">Suas tarefas <small class="muted">${pv?(S.mine?.done||[]).length+' de '+pv.tasks.length:''}</small></h3>
 ${fog?'<div class="card" style="text-align:center;background:#9aa7ad;color:#1d2a30;border-color:#7d8a90"><h3>Neblina</h3><p style="margin:4px 0 0">Não dá para enxergar nada. Acendam a lanterna!</p></div>':pv?pv.tasks.map((ti,i)=>{const ok=(S.mine?.done||[]).includes(i),r=TASKS[ti][2],h=S.mine?.loc===r;return`<div class="task"><div class="tx"><b>${TASKS[ti][1]}</b><span class="muted">${ROOMS[r].n}${TASKS[ti][3]?' · em dupla':''}</span></div>${ok?'<span class="ok">Feita</span>':h&&sb?.k==='ratos'?'<button class="alt" disabled>Ratos!</button>':h?`<button data-task="${i}">Fazer</button>`:`<button class="ghost" data-goto="${r}">Ir</button>`}</div>`}).join(''):'<p class="muted">Recebendo suas ordens…</p>'}
 </div></div>
 <nav class="hudbar"><button class="hb" data-fn="role">${ic(AI.role,26)}<span>Papel</span></button><button class="hb red" data-fn="agir" ${dead||!hereN?'disabled':''}>${ic(AI.agir,26)}<span>Agir</span></button><button class="hb" id="b-bell" ${bellDis?'disabled':''}>${ic(AI.bell,26)}<span>${S.mine?.bell===s.g?'Sino usado':S.mine?.loc!=='conves'?'Sino (Convés)':'Sino'}</span></button></nav></main>`};
-function mapCard(){const s=S.sala,loc=S.mine?.loc||'conves',dead=S.priv?.dead,fog=s.sab?.k==='neblina',adj=dead?Object.keys(ROOMS).filter(r=>r!==loc):ADJ[loc];
+function mapCard(){const s=S.sala,loc=S.mine?.loc||'conves',dead=S.priv?.dead,fog=s.sab?.k==='neblina'||(nightOn()&&!hasLan()&&!S.priv?.dead),adj=dead?Object.keys(ROOMS).filter(r=>r!==loc):adjOf(loc);
  const bodyIds=(s.bodies||[]).map(b=>b.id),here=fog?[]:s.order.filter(i=>i!==pid&&aliveP(i)&&!((S.pl[i]?.bar?.u||0)>Date.now())&&!bodyIds.includes(i)&&S.pl[i]?.loc===loc&&S.pl[i]?.round===S.mine?.round),bodies=fog?[]:(s.bodies||[]).filter(b=>b.room===loc&&b.id!==pid);
  const inBar=i=>i!==pid&&(S.pl[i]?.bar?.u||0)>Date.now(),spying=Date.now()<(S.lunU||0)&&!dead&&!fog;
  const where=i=>{const P=S.pl[i];if(!P||inBar(i))return null;if(P.dl?.g===s.g)return P.dl.r;return P.round===S.mine?.round||i===pid?P.loc||'conves':null};
  const inRoom={};if(!fog)for(const i of s.order){if(!aliveP(i))continue;const r=where(i);if(r&&(r===loc||spying))(inRoom[r]=inRoom[r]||[]).push(i)}
- const pin=(i,x,y,z)=>`<g transform="translate(${x},${y}) scale(${z/64})" clip-path="url(#pc)"><circle cx="32" cy="32" r="32" fill="#0b2a3a"/>${pirSVG(avIdx(i)).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g><circle cx="${x+z/2}" cy="${y+z/2}" r="${z/2}" fill="none" stroke="${col(i)}" stroke-width="2.2"/>`;
+ const pin=(i0,x,y,z)=>{const i=dispId(i0),e=S.pl[i0]?.emo;return`<g transform="translate(${x},${y}) scale(${z/64})" clip-path="url(#pc)"><circle cx="32" cy="32" r="32" fill="#0b2a3a"/>${pirSVG(avIdx(i)).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g><circle cx="${x+z/2}" cy="${y+z/2}" r="${z/2}" fill="none" stroke="${col(i)}" stroke-width="2.2"/>${e&&e.u>Date.now()?`<text x="${x+z-4}" y="${y+4}" font-size="13">${EMO[e.e]}</text>`:''}`};
  const pins=(k,r)=>{const L=inRoom[k]||[];if(!L.length)return'';const z=Math.min(26,r.h-16),max=Math.max(1,Math.floor((r.w-4)/(z+1))),sh=L.length>max?L.slice(0,max-1):L;const tw=(sh.length+(L.length>sh.length?1:0))*(z+1)-1;let x=r.x+(r.w-tw)/2;const y=r.y+r.h-z-3;
   return sh.map(i=>{const o=pin(i,x,y,z);x+=z+1;return o}).join('')+(L.length>sh.length?`<circle cx="${x+z/2}" cy="${y+z/2}" r="${z/2}" fill="#0b2a3a"/><text x="${x+z/2}" y="${y+z/2+4}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="Nunito,sans-serif">+${L.length-sh.length}</text>`:'')};
- const svg=`<svg viewBox="0 0 356 208" style="width:100%;display:block" role="group" aria-label="Mapa do navio"><defs><clipPath id="pc"><circle cx="32" cy="32" r="32"/></clipPath></defs><path d="M14 42H300L350 75L300 108L270 206H82L34 160L14 108Z" fill="#6b3d1f"/><path d="M180 38V46" stroke="#3b2414" stroke-width="6"/>${Object.entries(ROOMS).map(([k,r])=>{const sb=s.sab,lock=(sb?.k==='portas'&&sb.room===k)||locked(k),burn=sb?.k==='fogo'&&k==='paiol',cur=k===loc,can=adj.includes(k)&&(dead||!((sb?.k==='portas'&&(lock||loc===sb.room))||lock||locked(loc)));return`<g ${can?`data-room="${k}" role="button" tabindex="0" aria-label="Ir para ${r.n}" style="cursor:pointer"`:''}><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="7" fill="${cur?'#e8b43a':burn?'#c8572d':can?'#1d6a80':'#3b5560'}" stroke="${lock?'#ff6b5e':cur?'#fff':can?'#9fd3e0':'#2a3d45'}" stroke-width="${lock?4:cur?3:1.5}" ${lock?'stroke-dasharray="6 4"':''}/><text x="${r.x+r.w/2}" y="${inRoom[k]?r.y+13:r.y+r.h/2+5}" text-anchor="middle" font-size="${inRoom[k]?11:13}" font-weight="800" fill="${cur?'#2a1d10':can?'#fff':'#9fb2b9'}" font-family="Nunito,sans-serif">${r.n}</text>${pins(k,r)}</g>`}).join('')}</svg>`;
+ const prints=fog?'':(s.bodies||[]).filter(b=>b.at&&Date.now()-b.at<30000&&ROOMS[b.room]&&(b.room===loc||adjOf(loc).includes(b.room))).map(b=>{const r=ROOMS[b.room];return`<text x="${r.x+r.w-4}" y="${r.y+15}" text-anchor="end" font-size="14" pointer-events="none">👣</text>`}).join('');
+ const svg=`<svg viewBox="${MAPS[S.mapK||'navio'].vb}" style="width:100%;display:block" role="group" aria-label="Mapa do navio"><defs><clipPath id="pc"><circle cx="32" cy="32" r="32"/></clipPath></defs>${MAPS[S.mapK||'navio'].hull}${Object.entries(ROOMS).map(([k,r])=>{const sb=s.sab,lock=(sb?.k==='portas'&&sb.room===k)||locked(k),burn=sb?.k==='fogo'&&k==='paiol',cur=k===loc,can=adj.includes(k)&&(dead||!((sb?.k==='portas'&&(lock||loc===sb.room))||lock||locked(loc)));return`<g ${can?`data-room="${k}" role="button" tabindex="0" aria-label="Ir para ${r.n}" style="cursor:pointer"`:''}><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="7" fill="${cur?'#e8b43a':burn?'#c8572d':can?'#1d6a80':'#3b5560'}" stroke="${lock?'#ff6b5e':cur?'#fff':can?'#9fd3e0':'#2a3d45'}" stroke-width="${lock?4:cur?3:1.5}" ${lock?'stroke-dasharray="6 4"':''}/><text x="${r.x+r.w/2}" y="${inRoom[k]?r.y+13:r.y+r.h/2+5}" text-anchor="middle" font-size="${inRoom[k]?11:13}" font-weight="800" fill="${cur?'#2a1d10':can?'#fff':'#9fb2b9'}" font-family="Nunito,sans-serif">${r.n}</text>${pins(k,r)}</g>`}).join('')}${prints}${nightOn()?'<rect width="100%" height="100%" fill="#000" opacity=".45" pointer-events="none"/>':''}</svg>`;
  return`<div class="card stack" style="padding:12px">${svg}
  <small class="muted">${dead?'Fantasmas atravessam paredes: toque em qualquer sala.':'Toque numa sala vizinha para andar.'}</small>
+ ${camOn()&&loc==='porao'&&!dead?'<div class="banner" style="padding:8px">🔴 A câmera está ligada: quem está no Timão vê quem entra aqui.</div>':''}
+ ${camOn()&&loc==='timao'&&!dead?`<div class="card" style="padding:10px;border-color:#c8372d"><b>📹 Câmera do Porão, ao vivo:</b> <div class="chips">${s.order.filter(i=>i!==pid&&aliveP(i)&&!bodyIds.includes(i)&&!inBar(i)&&S.pl[i]?.loc==='porao'&&S.pl[i]?.round===S.mine?.round).map(i=>chip(dispId(i))).join('')||'<span class="muted">ninguém</span>'}</div></div>`:''}
+ ${loc==='porao'&&!dead?`<button class="ghost" data-fn="cam">📹 Ligar a câmera do Porão (20 s)</button>`:''}
+ ${loc==='cozinha'&&!dead&&!hasLan()?'<button class="ghost" data-fn="lan">🏮 Pegar uma lanterna (até a próxima reunião)</button>':''}
+ ${!dead&&!fog?'<div class="emos">'+EMO.map((e,k)=>`<button class="ghost" data-emo="${k}" aria-label="Reagir ${e}">${e}</button>`).join('')+'</div>':''}
  ${loc==='timao'&&!dead&&!fog?'<button class="alt" data-fn="diario">Ler o diário de bordo (quem passou por onde)</button>':''}
  ${s.ev?.k==='bau'&&Date.now()<s.ev.until&&!dead?(s.ev.got?(loc===s.ev.room?'<p class="muted" style="margin:0">O baú já foi aberto por alguém.</p>':''):loc===s.ev.room?'<button data-fn="chest">Abrir o baú de tesouro!</button>':`<p style="margin:0"><b>Baú de tesouro ${em(s.ev.room)}!</b></p>`):''}
  ${S.priv?.role==='buc'&&!dead&&S.priv.coinR===loc?'<button class="alt" data-fn="coin">Pegar a moeda escondida</button>':''}
  ${loc==='gavea'&&!dead&&!fog?`<button class="alt" id="b-lun">${spying?'Olhando o navio todo…':'Olhar pela luneta (vê o navio todo por 6 s)'}</button>`:''}
- ${fog?'<p class="muted" style="margin:0">Neblina: não dá para ver quem está aqui.</p>':`<div><small>Aqui com você:</small> <div class="chips">${here.map(i=>chip(i)).join('')||'<span class="muted">ninguém</span>'}</div></div>`}
+ ${fog?'<p class="muted" style="margin:0">'+(s.sab?.k==='neblina'?'Neblina':'Escuro, sem lanterna')+': não dá para ver quem está aqui.</p>':`<div><small>Aqui com você:</small> <div class="chips">${here.map(i=>emoChip(i)).join('')||'<span class="muted">ninguém</span>'}</div></div>`}
  ${bodies.map(b=>`<div class="banner" style="padding:12px"><b>Corpo de ${esc(nm(b.id))}!</b>${dead?'':s.sab?.k==='badalo'?'<button class="alt" disabled style="margin-top:8px">Sem badalo: não dá para reportar</button>':`<button class="alt" data-report="${b.id}" style="margin-top:8px">Reportar corpo</button>`}</div>`).join('')}</div>`}
 function sabBox(sb,SB,dead,fixed){const loc=S.mine?.loc,rs=sabRooms(SB),got=sb.got||[];
  if(sb.k==='portas')return`<p style="margin:0"><b>Trancada: ${ROOMS[sb.room]?.n||''}</b>${loc===sb.room&&!dead?'<br>Você está preso aqui dentro!':''}</p>`;
@@ -730,7 +768,19 @@ const AI={kill:'<path d="M14 4l6-1-1 6-9 9-5-5z"/><path d="M7 14l-4 4 3 3 4-4"/>
  role:'<path d="M3 6c3 1 6 1 9 0s6-1 9 0c0 7-4 12-9 12S3 13 3 6z"/><circle cx="8.5" cy="10" r="1.5" fill="currentColor"/><circle cx="15.5" cy="10" r="1.5" fill="currentColor"/>',
  bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4M12 3v2"/>',
  agir:'<path d="M4 4l10 10M20 4L10 14M14 14l3 3M10 14l-3 3M16 20l3-3M8 20l-3-3"/>',
+ mask:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/><path d="M2 8h20" stroke-dasharray="2 2"/>',
+ brk:'<path d="M14 3l-4 8h5l-4 10"/><rect x="3" y="3" width="18" height="18" rx="3"/>',
+ wh:'<path d="M4 5h16v10H9l-5 4z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/>',
  pin:'<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>'};
+const emoChip=i=>{const e=S.pl[i]?.emo;return`<span class="emow">${chip(dispId(i))}${e&&e.u>Date.now()?`<b class="emo">${EMO[e.e]}</b>`:''}</span>`};
+function shipSVG(inRoom,flash){const M=MAPS[S.mapK||'navio'];return`<svg viewBox="${M.vb}" style="width:100%;display:block"><defs><clipPath id="pc2"><circle cx="32" cy="32" r="32"/></clipPath></defs>${M.hull}${Object.entries(ROOMS).map(([k,r])=>{const L=inRoom[k]||[],z=Math.min(22,r.h-18),fl=flash===k,mx=Math.max(1,Math.floor((r.w-4)/(z+1))),sh=L.slice(0,mx);let x=r.x+(r.w-sh.length*(z+1))/2;const y=r.y+r.h-z-3;
+ return`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="7" fill="${fl?'#c8372d':'#1d6a80'}" stroke="#9fd3e0" stroke-width="1.5"/><text x="${r.x+r.w/2}" y="${r.y+13}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="Nunito,sans-serif">${r.n}${fl?' ⚔':''}</text>`+sh.map(i=>{const o=`<g transform="translate(${x},${y}) scale(${z/64})" clip-path="url(#pc2)"><circle cx="32" cy="32" r="32" fill="#0b2a3a"/>${pirSVG(avIdx(i)).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g><circle cx="${x+z/2}" cy="${y+z/2}" r="${z/2}" fill="none" stroke="${col(i)}" stroke-width="2"/>`;x+=z+1;return o}).join('')}).join('')}</svg>`}
+function lwOpts(){const p=S.priv||{},o=[];(p.wit||[]).forEach(x=>o.push('Eu vi '+(x[3]?'alguém de '+x[3]:nm(x[0]))+' atacar '+nm(x[1])+' '+em(x[2])+'.'));(p.spy||[]).forEach(x=>o.push('Pela luneta: '+nm(x[0])+(x[1]?' é amotinado!':' não é amotinado.')));(p.capv||[]).forEach(([i,r])=>o.push(nm(i)+' era '+(ROLES[r]?.n||'?')+'.'));
+ return[...o.slice(0,4),'Eu era inocente!','Vocês vão se arrepender.','Nada a declarar.']}
+function medalsAfter(s){const key='medg:'+S.code+':'+s.g;if(LS.get(key)||!(s.order||[]).includes(pid))return;LS.set(key,1);const m=LS.get('medals')||{g:0,w:0,s:0,t:0,c:0},m0={...m},r=s.reveal?.[pid],w=s.win?.who;
+ m.g++;if((w==='crew'&&HON.includes(r))||w===(MUTS.includes(r)?'mut':r)||s.win?.buc===pid)m.w++;if(s.alive?.[pid]!==false)m.s++;if(HON.includes(r))m.t+=(S.mine?.done||[]).length;m.c+=(S.voteOut||[]).filter(x=>x[0]===s.g&&MUTS.includes(s.reveal?.[x[1]])).length;LS.set('medals',m);
+ const nw=MEDALS.filter(x=>x[2](m)&&!x[2](m0));if(nw.length)setTimeout(()=>toast('Nova medalha: '+nw.map(x=>x[0]+' '+x[1]).join(', ')+'!',5000),1500)}
+function medalCard(){const m=LS.get('medals')||{g:0,w:0,s:0,t:0,c:0};return`<div class="card stack"><h3>Suas medalhas</h3><div class="medals">${MEDALS.map(x=>`<span class="med ${x[2](m)?'on':''}" title="${esc(x[1])}">${x[0]}<small>${esc(x[1])}</small></span>`).join('')}</div><p class="muted" style="margin:0">${m.g} partida${m.g===1?'':'s'} · ${m.w} vitória${m.w===1?'':'s'} · ${m.t} tarefas</p></div>`}
 function openRole(){if(S.sala?.phase!=='play'){close();return}S.roleSig=JSON.stringify([S.priv,S.mine?.loc,S.mine?.bar]);
  $('mbox').innerHTML=`<div class="stack"><div class="top"><h2>Seu papel</h2><button class="ghost" id="x">Fechar</button></div>${roleCard()}</div>`;$('modal').hidden=false;$('modal').dataset.keep='';$('x').onclick=close;
  const r=$('mbox');r.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));r.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>FN[b.dataset.fn]?.());r.querySelectorAll('[data-barrel]').forEach(b=>b.onclick=()=>{barrel();openRole()});tickUI()}
@@ -759,6 +809,9 @@ function roleCard(){const p=S.priv;if(!p)return'<p>Recebendo seu papel…</p>';c
  if(mut&&al&&HATCH.includes(S.mine?.loc))A.push(T('data-fn="hatch"',AI.hatch,'Escotilha','passagem secreta'));
  if(mut&&al)A.push(T('data-fn="drag"',AI.drag,'Arrastar corpo',p.dragOk?'1 por rodada':'já usado',!p.dragOk));
  if(mut&&al)A.push(T('data-fn="noise"',AI.noise,'Barulho falso',p.noiseOk?'1 por rodada':'já usado',!p.noiseOk));
+ if(mut&&al){const du=S.mine?.dzG===S.sala?.g,on=(S.mine?.dz?.u||0)>Date.now();A.push(T('data-fn="disguise"',AI.mask,on?'Disfarçado…':'Disfarce',du?'já usado':'20 s, 1 vez',du))}
+ if(mut&&al)A.push(T('data-fn="breaktask"',AI.brk,'Estragar tarefa',p.breakOk?'1 por rodada':'já usado',!p.breakOk));
+ if(mut&&p.mates.length)A.push(T('data-fn="whisper"',AI.wh,'Sussurrar','só parceiros'));
  if(p.sub==='cov'&&al)A.push(T('data-act="hide"',AI.hide,'Corpo ao mar',p.hideLeft+' restantes',p.hideLeft<=0));
  if(p.sub==='con'&&al){const inb=(S.mine?.bar?.u||0)>Date.now();A.push(T('data-barrel="1"',AI.barrel,inb?'No barril…':'Barril','15 s escondido',inb))}
  if(p.role==='vig'&&al)A.push(T('data-act="spy"',AI.spy,'Espiar',p.spyLeft+' restantes',p.spyLeft<=0));
@@ -770,7 +823,7 @@ function roleCard(){const p=S.priv;if(!p)return'<p>Recebendo seu papel…</p>';c
  if(p.dead&&p.booLeft)A.push(T('data-act="boo"',AI.boo,'Assombrar','congela 3 s'));
  const N=[...(p.poisoned||[]).map(i=>`Veneno agindo em <b>${esc(nm(i))}</b>…`),
   ...(p.role==='buc'?[`<b>Moedas: ${p.coins} de 3.</b> ${p.coinR?'A próxima está '+em(p.coinR)+'.':'Agora sobreviva até o fim!'}`]:[]),
-  ...(p.wit||[]).map(x=>`Você viu <b>${esc(nm(x[0]))}</b> atacar ${esc(nm(x[1]))} ${em(x[2])}`),
+  ...(p.wit||[]).map(x=>`Você viu ${x[3]?'alguém de <b>'+esc(x[3])+'</b>':'<b>'+esc(nm(x[0]))+'</b>'} atacar ${esc(nm(x[1]))} ${em(x[2])}`),
   ...(p.spy||[]).map(x=>`Luneta: ${esc(nm(x[0]))} ${x[1]?'<b style="color:#c8372d">é amotinado</b>':'não é amotinado'}`),
   ...(p.cozr||[]).map(x=>`Grogue: ${esc(nm(x[0]))} ${x[1]?'<b style="color:#c8372d">é amotinado</b>':'não é amotinado'}`),
   ...(p.capv||[]).map(([i,r])=>`${esc(nm(i))} era <b style="color:${ROLES[r].c}">${ROLES[r].n}</b>`),
@@ -780,26 +833,31 @@ function roleCard(){const p=S.priv;if(!p)return'<p>Recebendo seu papel…</p>';c
  ${mut&&p.mates.length?`<div><b>Parceiros:</b> <div class="chips">${p.mates.map(m=>chip(m)).join('')}</div></div>`:''}
  ${A.length?`<h3>Ações</h3><div class="tiles">${A.join('')}</div>`:''}
  ${N.length?`<h3>Anotações</h3><ul class="notes">${N.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
-P.meet=()=>{const s=S.sala,m=s.meet,alive=s.order.filter(aliveP),me=aliveP(pid),my=S.mine?.vote?.m===m.id?S.mine.vote.t:null;
+P.meet=()=>{const s=S.sala,m=s.meet,alive=s.order.filter(aliveP),me=aliveP(pid),my=S.mine?.vote?.m===m.id?S.mine.vote.t:null,acc=alive.filter(i=>S.pl[i]?.acu?.m===m.id&&alive.includes(S.pl[i].acu.t));
  return`<main class="stack"><div class="banner"><h1>${m.reason==='bell'?'Sino!':'Corpo encontrado!'}</h1><p style="margin:4px 0 0">${m.reason==='bell'?esc(nm(m.caller))+' chamou uma reunião de emergência.':m.reason==='report'?esc(nm(m.caller))+' encontrou o corpo de '+esc(nm(m.body.id))+' '+em(m.body.room)+'.':'Alguém foi achado boiando ao lado do navio.'}</p></div>
 ${(m.lost||[]).length?`<div class="card stack"><b>Sumiram sem deixar rastro:</b><div class="chips">${m.lost.map(i=>chip(i,'dead')).join('')}</div></div>`:''}
 ${m.found.length?`<div class="card stack"><b>Foram jogados ao mar:</b><div class="chips">${m.found.map(i=>chip(i,'dead')).join('')}</div></div>`:(m.lost||[]).length?'':'<p class="muted" style="text-align:center">Ninguém sumiu… ainda.</p>'}
 ${m.nalive?`<p style="text-align:center;margin:0;font-weight:800">${m.nalive} a bordo · ${m.mleft} amotinado${m.mleft===1?'':'s'} entre vocês</p>`:''}
 ${m.clue?`<div class="card" style="border-color:#e8b43a"><b>Pista no corpo:</b> ${esc(m.clue)}</div>`:''}
 ${(m.alibi||[]).length?`<div class="card stack"><b>Álibis (ficaram juntos um bom tempo):</b>${m.alibi.map(([a,b])=>`<div class="chips" style="align-items:center">${chip(a)} e ${chip(b)}</div>`).join('')}</div>`:''}
+${m.capt?`<div class="card row" style="border-color:#e8b43a;align-items:center;flex-wrap:wrap">⭐ <b>Capitão da rodada:</b> ${chip(m.capt)} <small class="muted">o voto vale 2</small></div>`:''}
 <div class="timer" data-ends="${m.ends}">${fmt(Math.max(0,Math.ceil((m.ends-Date.now())/1000)))}</div>
+${me?'<button class="ghost" data-fn="accuse">👉 Acusar alguém</button>':''}
+${acc.length?`<div class="card stack"><b>Acusações</b>${acc.map(i=>`<div class="chips" style="align-items:center">${chip(i)} 👉 ${chip(S.pl[i].acu.t)}</div>`).join('')}</div>`:''}
 ${me?'<h3>Quem anda na prancha?</h3>':'<div class="banner sea">Fantasmas não falam nem votam.</div>'}
-<div class="stack vgrid">${alive.map(i=>`<button class="vote ${my===i?'sel':''}" data-vote="${i}" ${me?'':'disabled'}>${av(i)}<span>${esc(nm(i))}${i===pid?' (você)':''}</span>${S.pl[i]?.vote?.m===m.id?'<small>votou</small>':''}</button>`).join('')}
+<div class="stack vgrid">${alive.map(i=>`<button class="vote ${my===i?'sel':''}" data-vote="${i}" ${me?'':'disabled'}>${av(i)}<span>${esc(nm(i))}${i===pid?' (você)':''}${m.capt===i?' ⭐':''}</span>${(n=>n?`<small>👉 ${n}</small>`:'')(acc.filter(a=>S.pl[a].acu.t===i).length)}${S.pl[i]?.vote?.m===m.id?'<small>votou</small>':''}</button>`).join('')}
 <button class="ghost ${my==='skip'?'sel':''}" data-vote="skip" ${me?'':'disabled'}>Pular votação</button></div></main>`};
 P.res=()=>{const s=S.sala,r=s.res;
  return`<main class="stack"><div class="banner ${r.out?'':'sea'}"><h1>${r.out?esc(nm(r.out))+' andou na prancha':'Ninguém saiu'}</h1>
  <p style="margin:6px 0 0">${r.out?(r.role?`Era: <b>${ROLES[r.role].n}</b>.`:'O papel fica em segredo.'):r.tie?'Deu empate.':'A maioria pulou.'}</p>${r.mleft!=null?`<p style="margin:6px 0 0;font-weight:800">${r.mleft===0?'Não sobrou nenhum amotinado.':r.mleft===1?'Ainda resta 1 amotinado a bordo.':'Ainda restam '+r.mleft+' amotinados a bordo.'}</p>`:''}</div>
-<div class="card stack"><b>Votos${r.tally?' (secretos)':''}</b>${r.tally?(r.tally.length?r.tally.sort((a,b)=>b[1]-a[1]).map(([t,c])=>`<div class="chips" style="align-items:center">${t==='skip'?'<span class="chip">pular</span>':chip(t)} <b>${c} voto${c>1?'s':''}</b></div>`).join(''):'<span class="muted">Ninguém votou.</span>'):r.votes.length?r.votes.map(([a,b])=>`<div class="chips" style="align-items:center">${chip(a)} → ${b==='skip'?'<span class="chip">pulou</span>':chip(b)}</div>`).join(''):'<span class="muted">Ninguém votou.</span>'}</div>
+${(()=>{if(!r.out)return'';const lw=S.pl[r.out]?.lw;if(lw?.k===r.until)return`<div class="card" style="border-color:#e8b43a"><b>Última palavra de ${esc(nm(r.out))}:</b> “${esc(lw.txt)}”</div>`;if(r.out===pid)return`<div class="card stack"><b>Sua última palavra (todos vão ver):</b>${lwOpts().map((t,k)=>`<button class="ghost" data-lw="${k}" style="text-align:left;font-size:15px">${esc(t)}</button>`).join('')}</div>`;return`<p class="muted" style="text-align:center;margin:0">${esc(nm(r.out))} pode dizer uma última palavra…</p>`})()}
+<div class="card stack"><b>Votos${r.tally?' (secretos)':''}</b>${r.tally?(r.tally.length?r.tally.sort((a,b)=>b[1]-a[1]).map(([t,c])=>`<div class="chips" style="align-items:center">${t==='skip'?'<span class="chip">pular</span>':chip(t)} <b>${c} voto${c>1?'s':''}</b></div>`).join(''):'<span class="muted">Ninguém votou.</span>'):r.votes.length?r.votes.map(([a,b])=>`<div class="chips" style="align-items:center">${chip(a)}${s.meet?.capt===a?' ⭐×2':''} → ${b==='skip'?'<span class="chip">pulou</span>':chip(b)}</div>`).join(''):'<span class="muted">Ninguém votou.</span>'}</div>
 <p class="muted" style="text-align:center">De volta ao trabalho em <span data-ends="${r.until}" data-s="1"></span>…</p></main>`};
 P.over=()=>{const s=S.sala,w=s.win,host=s.host===pid;const T={crew:'A tripulação vence!',mut:'Os amotinados vencem!',pap:'O Papagaio vence!'};
  return`<main class="stack wide"><div class="banner ${w.who==='crew'?'sea':''}"><h1>${T[w.who]}</h1><p style="margin:6px 0 0">${esc(w.why)}</p></div>
 <div class="card stack"><b>Quem era quem</b>${s.order.map(i=>{const r=ROLES[s.reveal?.[i]]||ROLES.crew;return`<div class="row" style="justify-content:space-between">${chip(i,s.alive?.[i]===false?'':'')}<b style="color:${r.c};flex:none">${r.n}${s.alive?.[i]===false?' <small>(ao mar)</small>':''}</b></div>`}).join('')}</div>
 ${s.win?.buc?`<div class="banner" style="background:#d4a017"><b>${esc(nm(s.win.buc))} era o Bucaneiro, sobreviveu com 3 moedas e também vence!</b></div>`:''}
+${s.replay?'<button class="alt" data-fn="replay">▶ Ver o replay da viagem</button>':''}
 ${statsCard(s)}
 ${scoreCard(s)}
 ${host?'<button id="b-again">Nova partida com a mesma turma</button>':'<p class="muted" style="text-align:center">O anfitrião pode começar outra partida.</p>'}
@@ -813,7 +871,7 @@ function statsCard(s){const st=s.stats;if(!st)return'';const top=o=>{const e=Obj
  ${fx?`<p style="margin:0">🔧 Mais sabotagens consertadas: <b>${esc(nm(fx[0]))}</b> (${fx[1]})</p>`:''}</div>`}
 /* ================= render ================= */
 let holding=false;
-function render(){
+function render(){setMap(S.sala?.cfg?.map);
  const m=$('modal');const keepModal=!m.hidden;
  app.innerHTML=V[S.v]();bind();if(!keepModal)m.hidden=true;
  document.body.classList.toggle('playing',!!app.querySelector('.hudbar'));
@@ -826,6 +884,9 @@ function bind(){
  on('b-go',async e=>{const n=$('nm').value.trim();if(!n){toast('Escreva seu nome.');return}LS.set('name',n);e.target.disabled=true;
   try{if(S.form==='create')await createSala(n);else{const c=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4){toast('O código tem 4 letras.');e.target.disabled=false;return}await joinSala(c,n)}}catch(err){dbFail(err)}if($('b-go'))$('b-go').disabled=false});
  on('b-leave',()=>ask('Sair da sala?',S.sala?.phase==='lobby'||!S.sala?'<p>Você sai do saguão.</p>':'<p>Se você sair no meio da partida, pode voltar entrando de novo com o mesmo código neste celular.</p>',[['Sair',async()=>{if(S.sala?.phase==='lobby'&&db&&S.code&&S.sala.host!==pid){try{await db.doc(jogP(S.code,pid)).delete()}catch(e){}}leave()}],['Ficar',null,'ghost']]));
+ app.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>{const now=Date.now();if(now<(S.emoT||0))return;S.emoT=now+1500;S.mine.emo={e:+b.dataset.emo,u:now+4000};saveMine();buzz(10);render();setTimeout(render,4100)});
+ app.querySelectorAll('[data-lw]').forEach(b=>b.onclick=()=>{S.mine.lw={k:S.sala.res.until,txt:lwOpts()[+b.dataset.lw]};saveMine();play('click');render()});
+ app.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{H.sala.cfg.map=b.dataset.map;hput()});
  app.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{if(!S.mine)return;S.mine.acc=+b.dataset.acc;play('click');saveMine();render()});
  app.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{if(!S.mine)return;S.mine.av=+b.dataset.av;play('click');saveMine();render()});
  app.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{const[k,d,mn,mx]=b.dataset.cf.split(',');const c=H.sala.cfg;c[k]=Math.max(+mn,Math.min(+mx,c[k]+ +d));hput()});
@@ -839,7 +900,7 @@ function bind(){
  app.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>FN[b.dataset.fn]?.());
  on('b-lun',()=>{const now=Date.now();if(now<(S.lunU||0))return;if(now<(S.lunCd||0)){toast('A luneta embaçou. Espere '+Math.ceil((S.lunCd-now)/1000)+' s.');return}S.lunU=now+6000;S.lunCd=now+40000;play('click');render();setTimeout(render,6100)});
  app.querySelectorAll('[data-room]').forEach(g=>{g.onclick=()=>move(g.dataset.room);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();move(g.dataset.room)}}});
- app.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{const r=b.dataset.goto,l=S.mine.loc;if(ADJ[l].includes(r)||S.priv?.dead)move(r);else toast(`${ROOMS[r].n} fica longe: vá passando pelas salas vizinhas no mapa.`,2500)});
+ app.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{const r=b.dataset.goto,l=S.mine.loc;if(adjOf(l).includes(r)||S.priv?.dead)move(r);else toast(`${ROOMS[r].n} fica longe: vá passando pelas salas vizinhas no mapa.`,2500)});
  app.querySelectorAll('[data-report]').forEach(b=>b.onclick=()=>{S.mine.report=b.dataset.report;saveMine();b.disabled=true;toast('Corpo reportado!')});
  on('b-bell',()=>ask('Tocar o sino?','<p>Chama uma reunião de emergência agora. Só dá para tocar uma vez na partida.</p>',[['Tocar o sino',()=>{S.mine.bell=S.sala.g;saveMine();render()}],['Cancelar',null,'ghost']]));
  app.querySelectorAll('[data-vote]').forEach(b=>b.onclick=()=>{S.mine.vote={m:S.sala.meet.id,t:b.dataset.vote};saveMine();buzz(20);play('vote');render()})}
@@ -850,7 +911,7 @@ const locked=r=>{const L=S.sala?.lock;return!!(L&&L.room===r&&Date.now()<L.until
 let lastMove=0;
 const FN={
  drag(){const s=S.sala,loc=S.mine.loc,bs=(s.bodies||[]).filter(b=>b.room===loc);if(!bs.length){toast('Não tem nenhum corpo nesta sala.');return}
-  const go=b=>ask('Arrastar '+esc(nm(b))+' para onde?','<div class="stack">'+ADJ[loc].map(r=>`<button class="alt" data-r="${r}">${ROOMS[r].n}</button>`).join('')+'</div><p class="muted">Você vai junto com o corpo.</p>',[['Cancelar',null,'ghost']])||$('mbox').querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{close();sendAct({type:'drag',t:b,to:x.dataset.r});toast('Arrastando o corpo…');setTimeout(()=>move(x.dataset.r),400)});
+  const go=b=>ask('Arrastar '+esc(nm(b))+' para onde?','<div class="stack">'+adjOf(loc).map(r=>`<button class="alt" data-r="${r}">${ROOMS[r].n}</button>`).join('')+'</div><p class="muted">Você vai junto com o corpo.</p>',[['Cancelar',null,'ghost']])||$('mbox').querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{close();sendAct({type:'drag',t:b,to:x.dataset.r});toast('Arrastando o corpo…');setTimeout(()=>move(x.dataset.r),400)});
   go(bs[0].id)},
  noise(){const loc=S.mine.loc;ask('Fazer barulho onde?','<div class="grid" style="grid-template-columns:1fr 1fr">'+Object.keys(ROOMS).filter(r=>r!==loc).map(r=>`<button class="alt" data-r="${r}">${ROOMS[r].n}</button>`).join('')+'</div><p class="muted">Todo mundo recebe um aviso de barulho estranho lá.</p>',[['Cancelar',null,'ghost']]);
   $('mbox').querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{close();sendAct({type:'noise',r:x.dataset.r});toast('Barulho armado.')})},
@@ -867,6 +928,22 @@ const FN={
   <p class="muted" style="margin:0;font-size:13px">Borda vermelha: afunda o navio se ninguém resolver. Embaixo de cada uma está onde a tripulação conserta. Uma sabotagem por vez, com recarga dividida entre os amotinados${p?.dead?'. Fantasmas também sabotam':''}.</p></div>`;
   $('modal').hidden=false;$('sb-back').onclick=openRole;
   $('mbox').querySelectorAll('[data-sab]').forEach(b=>b.onclick=()=>{sendAct({type:'sab',k:b.dataset.sab});buzz(30);toast('Sabotagem enviada: '+b.dataset.nm);close()});tickUI()},
+ cam(){const now=Date.now();if(now<(S.camCd||0)){toast('A câmera está esfriando. Espere '+Math.ceil((S.camCd-now)/1000)+' s.');return}S.camCd=now+60000;S.mine.cam={u:now+20000};saveMine();play('click');toast('Câmera ligada por 20 s.');render();setTimeout(render,20300)},
+ lan(){S.mine.lan=S.mine.round;saveMine();play('click');toast('Lanterna na mão! Vale até a próxima reunião.');render()},
+ disguise(){const s=S.sala;if(S.mine.dzG===s.g)return;const L=s.order.filter(i=>i!==pid&&aliveP(i));ask('Disfarçar como quem?','<p class="muted" style="margin:0 0 8px">Por 20 s você aparece com o rosto e o nome dessa pessoa no mapa e na sala.</p><div class="stack">'+L.map(i=>`<button class="vote" data-t="${i}">${av(i)}<span>${esc(nm(i))}</span></button>`).join('')+'</div>',[['Cancelar',null,'ghost']]);
+  $('mbox').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{close();S.mine.dz={u:Date.now()+20000,as:b.dataset.t};S.mine.dzG=s.g;saveMine();toast('Disfarçado de '+nm(b.dataset.t)+' por 20 s.',3000);render();setTimeout(render,20300)})},
+ breaktask(){sendAct({type:'break'});toast('Procurando uma tarefa para estragar…')},
+ whisper(){const s=S.sala,L=s.order.filter(i=>i!==pid&&aliveP(i)&&!(S.priv.mates||[]).includes(i));ask('Sussurrar para os parceiros','<div class="stack">'+SUSS.map((t,k)=>`<button class="ghost" data-k="${k}" style="text-align:left">${esc(t)}</button>`).join('')+L.map(i=>`<button class="ghost" data-w="${i}" style="text-align:left">Cuidado com ${esc(nm(i))}.</button>`).join('')+'</div>',[['Cancelar',null,'ghost']]);
+  $('mbox').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{close();sendAct({type:'wh',k:+b.dataset.k})});$('mbox').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{close();sendAct({type:'wh',t:b.dataset.w})})},
+ accuse(){const s=S.sala,m=s.meet;if(!m)return;const L=s.order.filter(i=>i!==pid&&aliveP(i));ask('Acusar quem?','<div class="stack">'+L.map(i=>`<button class="vote" data-t="${i}">${av(i)}<span>${esc(nm(i))}</span></button>`).join('')+'</div>',[['Cancelar',null,'ghost']]);
+  $('mbox').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{close();S.mine.acu={m:m.id,t:b.dataset.t};saveMine();play('vote');render()})},
+ replay(){const RP=S.sala?.replay;if(!RP)return;const ev=RP.ev||[],ord=S.sala.order,end=(ev.length?ev.at(-1)[0]:0)+3,nmI=k=>nm(ord[k]);let t,ei,pos,dead,cap,flash;
+  $('mbox').innerHTML=`<div class="stack"><div class="top"><h2>Replay da viagem</h2><button class="ghost" id="x">Fechar</button></div><div id="rpv"></div><p id="rpc" style="margin:0;min-height:48px;font-weight:800;text-align:center"></p><div class="row" style="justify-content:space-between;align-items:center"><span id="rpt" class="muted" style="flex:none"></span><button class="alt" id="rpre" style="width:auto">Recomeçar</button></div></div>`;$('modal').hidden=false;$('x').onclick=close;
+  const draw=()=>{const inR={};ord.forEach((id,k)=>{if(!dead[k])(inR[pos[k]]=inR[pos[k]]||[]).push(id)});$('rpv').innerHTML=shipSVG(inR,flash?.room);$('rpc').textContent=cap;$('rpt').textContent=fmt(t)+' / '+fmt(end)};
+  const step=()=>{t++;while(ei<ev.length&&ev[ei][0]<=t){const e=ev[ei++];if(e[1]===0)pos[e[2]]=e[3];if(e[1]===1){dead[e[3]]=1;cap=nmI(e[2])+' atacou '+nmI(e[3])+' '+em(e[4])+'!';flash={room:e[4],until:t+3}}if(e[1]===2){cap='Reunião!';ord.forEach((_,k)=>pos[k]='conves')}if(e[1]===3){dead[e[2]]=1;cap=nmI(e[2])+' andou na prancha.'}}
+   if(flash&&t>flash.until)flash=null;if(t>=end){clearInterval(gameT);cap='Fim da viagem.'}if($('rpv'))draw();else clearInterval(gameT)};
+  const start=()=>{clearInterval(gameT);t=0;ei=0;pos={};dead={};cap='Zarpando…';flash=null;ord.forEach((_,k)=>pos[k]='conves');draw();gameT=setInterval(step,90)};
+  $('rpre').onclick=start;start()},
  coin(){sendAct({type:'coin'});toast('Pegando a moeda…')},
  chest(){if(frozen())return;sendAct({type:'chest'});toast('Abrindo o baú…')},
  diario(){const now=Date.now();if(now<(S.diaCd||0)){toast('O diário está sendo atualizado. Espere '+Math.ceil((S.diaCd-now)/1000)+' s.');return}S.diaCd=now+45000;play('click');
@@ -875,24 +952,24 @@ const FN={
 function barrel(){const now=Date.now();if((S.mine?.bar?.u||0)>now)return;if(now<(S.barCd||0)){toast('O barril ainda está cheio. Espere '+Math.ceil((S.barCd-now)/1000)+' s.');return}S.mine.bar={u:now+15000};S.barCd=now+45000;saveMine();toast('Você entrou no barril. Ninguém te vê por 15 s.',3000);render();setTimeout(render,15200)}
 function move(r,hatch){if((S.mine?.bar?.u||0)>Date.now()){toast('Você está dentro do barril!');return}if(!S.priv?.dead&&frozen())return;const l=S.mine?.loc;if(!ROOMS[r]||r===l||Date.now()-lastMove<500)return;
  if(!S.priv?.dead&&(locked(l)||locked(r))){toast('A '+(locked(l)?'porta daqui':'porta de '+ROOMS[r].n)+' foi trancada!');play('wrong');return}
- if(!hatch&&!S.priv?.dead&&!ADJ[l].includes(r))return;if(hatch&&!(S.priv?.role==='mut'&&HATCH.includes(l)&&HATCH.includes(r)))return;
- const sb=S.sala?.sab;if(sb?.k==='portas'&&!S.priv?.dead&&(l===sb.room||r===sb.room)){toast('A porta '+(l===sb.room?'daqui':'d'+(['proa','cabine','cozinha','gavea'].includes(sb.room)?'a ':'o ')+ROOMS[sb.room].n)+' está trancada!');play('wrong');return}
+ if(!hatch&&!S.priv?.dead&&!adjOf(l).includes(r))return;if(hatch&&!(S.priv?.role==='mut'&&HATCH.includes(l)&&HATCH.includes(r)))return;
+ const sb=S.sala?.sab;if(sb?.k==='portas'&&!S.priv?.dead&&(l===sb.room||r===sb.room)){toast('A porta '+(l===sb.room?'daqui':'d'+(['proa','cabine','cozinha','gavea','enfermaria'].includes(sb.room)?'a ':'o ')+ROOMS[sb.room].n)+' está trancada!');play('wrong');return}
  const slow=sb?.k==='tempestade'&&!S.priv?.dead?3000:hungry()?2000:0;
  if(slow){if(S.walk)return;S.walk=r;lastMove=Date.now();toast(slow===3000?'O navio balança… andando até '+ROOMS[r].n+'.':'Com fome, você anda devagar até '+ROOMS[r].n+'…',slow);play('step');
   setTimeout(()=>{const w=S.walk;S.walk=null;if(w!==r||S.mine?.loc!==l||S.sala?.phase!=='play')return;S.mine.loc=r;if(r==='cozinha')eat();saveMine();play('step');render()},slow);return}
  lastMove=Date.now();S.mine.loc=r;if(r==='cozinha')eat();saveMine();play('step');render()}
 function eat(){if(!S.sala?.cfg?.fome)return;const h=hungry();S.fedT=Date.now();if(h)toast('Você comeu um pedaço de pão e bebeu água. Energia de volta!',3000)}
-function act(a){if(a!=='boo'&&frozen())return;if(a==='kill'&&(S.mine?.bar?.u||0)>Date.now()){toast('Você está dentro do barril!');return}const s=S.sala,bodyIds=(s.bodies||[]).map(b=>b.id),near=a==='kill'||a==='arrest'||a==='grog'||a==='boo',others=s.order.filter(i=>i!==pid&&aliveP(i)&&!(S.priv.mates||[]).includes(i)&&!(near&&((S.pl[i]?.bar?.u||0)>Date.now()||bodyIds.includes(i)||S.pl[i]?.loc!==S.mine.loc||S.pl[i]?.round!==S.mine.round)));
+function act(a){if(a!=='boo'&&frozen())return;if(a!=='boo'&&a!=='hide'&&nightOn()&&!hasLan()&&!S.priv?.dead){toast('Está escuro demais para ver alguém. Pegue uma lanterna na Cozinha.');return}if(a==='kill'&&(S.mine?.bar?.u||0)>Date.now()){toast('Você está dentro do barril!');return}const s=S.sala,bodyIds=(s.bodies||[]).map(b=>b.id),near=a==='kill'||a==='arrest'||a==='grog'||a==='boo',others=s.order.filter(i=>i!==pid&&aliveP(i)&&!(S.priv.mates||[]).includes(i)&&!(near&&((S.pl[i]?.bar?.u||0)>Date.now()||bodyIds.includes(i)||S.pl[i]?.loc!==S.mine.loc||S.pl[i]?.round!==S.mine.round)));
  if(a==='hide'){const bs=(s.bodies||[]).filter(b=>b.room===S.mine.loc);if(!bs.length){toast('Não tem nenhum corpo nesta sala.');return}
   ask(ACT.hide[0],'<div class="stack">'+bs.map(b=>`<button class="vote" data-t="${b.id}">${av(b.id)}<span>${esc(nm(b.id))}</span></button>`).join('')+'</div>',[['Cancelar',null,'ghost']]);
   $('mbox').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{close();sendAct({type:'hide',t:b.dataset.t});toast(ACT.hide[1])});return}
  if(a==='kill'&&S.priv.sub==='ven')ACT.kill=['Envenenar quem?','Veneno enviado…'];else ACT.kill=['Atacar quem?','Ataque enviado…'];
  if(near&&!others.length){toast('Não tem ninguém aqui com você.');return}
  if(a==='kill'&&S.priv.cd>Date.now())return;
- ask(ACT[a][0],(a==='arrest'?'<p class="warn" style="margin:0 0 10px">Se não for amotinado, quem cai no mar é você. Só dá para prender uma vez.</p>':'')+'<div class="stack">'+others.map(i=>`<button class="vote" data-t="${i}">${av(i)}<span>${esc(nm(i))}</span></button>`).join('')+'</div>',[['Cancelar',null,'ghost']]);
+ ask(ACT[a][0],(a==='arrest'?'<p class="warn" style="margin:0 0 10px">Se não for amotinado, quem cai no mar é você. Só dá para prender uma vez.</p>':'')+'<div class="stack">'+others.map(i=>`<button class="vote" data-t="${i}">${av(dispId(i))}<span>${esc(nm(dispId(i)))}</span></button>`).join('')+'</div>',[['Cancelar',null,'ghost']]);
  $('mbox').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{close();sendAct({type:a,t:b.dataset.t});toast(ACT[a][1])})}
 function tickUI(){const now=Date.now(),sa=S.sala;
- {const hb=Object.entries(S.pl||{}).filter(([i,p])=>(p?.bar?.u||0)>now).map(x=>x[0]).join()+'|'+hungry()+'|'+(sa?.ev?.k==='bau'&&now<sa.ev.until)+'|'+locked(sa?.lock?.room)+'|'+(S.fedT&&now-S.fedT>100000);if(hb!==(S.hb||'')){S.hb=hb;setTimeout(render,0)}}
+ {const hb=Object.entries(S.pl||{}).filter(([i,p])=>(p?.bar?.u||0)>now).map(x=>x[0]).join()+'|'+hungry()+'|'+(sa?.ev?.k==='bau'&&now<sa.ev.until)+'|'+locked(sa?.lock?.room)+'|'+(S.fedT&&now-S.fedT>100000)+'|'+camOn()+'|'+tideOn()+'|'+nightOn()+'|'+Object.entries(S.pl||{}).filter(([i,p])=>(p?.dz?.u||0)>now||(p?.emo?.u||0)>now).map(x=>x[0]).join()+'|'+(sa?.bodies||[]).filter(b=>b.at&&now-b.at<30000).length;if(hb!==(S.hb||'')){S.hb=hb;setTimeout(render,0)}}
  const endT=sa?.phase==='meet'?sa.meet?.ends:sa?.phase==='play'&&SABS[sa.sab?.k]?.lose?sa.sab.ends:0,left=Math.ceil((endT-now)/1000);
  if(endT&&left>0&&left<=(sa.phase==='meet'?5:10)&&SND.tk!==endT+':'+left){SND.tk=endT+':'+left;play('tick')}
  document.querySelectorAll('[data-sab]').forEach(b=>{const left=Math.ceil((((sa?.sabCd)||0)-now)/1000);const busy=!!sa?.sab||sa?.phase!=='play';b.disabled=busy||left>0;const c=b.querySelector('.cdl');if(c)c.textContent=busy?'já tem uma ativa':left>0?'recarga '+left+' s':'';else b.textContent=b.dataset.nm+(busy?'':left>0?` (${left}s)`:'')});
