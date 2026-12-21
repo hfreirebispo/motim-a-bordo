@@ -48,6 +48,28 @@ small,.muted{color:var(--muted);font-size:14px}
 .chip .av{width:34px;height:34px;border-width:3px}.chip.dead .av{filter:grayscale(1);opacity:.6}
 .pirs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}.pirs button{padding:4px;min-height:0;background:var(--card);border:3px solid var(--line);border-radius:16px;line-height:0}.pirs button.sel{border-color:var(--gold,#e8b43a);background:#e8b43a33}.pirs svg{width:100%;height:auto;border-radius:12px;background:#0b2a3a}
 .vote .av{width:40px;height:40px}
+.hudtop{display:flex;align-items:center;gap:8px;min-width:0}.hudtop>.chip{min-width:0;flex:0 1 auto}.hudtop #b-leave{margin-left:auto;width:auto;min-height:40px;font-size:14px;padding:4px 12px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;background:#e8b43a;color:#1d2a30;font-weight:900;flex:none;white-space:nowrap}
+.prog{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:14px;font-weight:700}.prog .bar{margin:0}
+main.playm{padding-bottom:112px}
+.hudbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--parch) 88%,transparent);backdrop-filter:blur(8px);border-top:2px solid var(--line);max-width:560px;margin:0 auto}
+.hb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:66px;padding:6px;font-size:14px;line-height:1.1;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.hb.red{background:var(--red);color:#fff;border-color:var(--red)}
+.hb:disabled,.tile:disabled,.sabt:disabled{opacity:.42;cursor:default}
+body.playing #snd{bottom:96px}body.playing #toast{bottom:96px}
+.rhead{display:flex;gap:12px;align-items:center}.rhead .role-ico{width:60px;height:60px;flex:none}.rdesc{margin:0;font-size:14px}
+.rolesheet h3{margin:6px 0 0;font-size:15px;text-transform:uppercase;letter-spacing:.06em;opacity:.8}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.tile,.sabt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 6px;min-height:96px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-size:14px;line-height:1.15;text-align:center}
+.tile.red{background:var(--red);color:#fff;border-color:var(--red)}
+.tile small,.sabt small{font-size:11px;font-weight:600;opacity:.85}
+.notes{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.sabgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sabt{min-height:108px;font-size:13px}.sabt svg{color:var(--sea)}.sabt.fatal{border-color:var(--red)}.sabt.fatal svg{color:var(--red)}
+@media (prefers-color-scheme:dark){.sabt svg{color:#9fd3e0}}
+.sabt .cdl{font-weight:900;opacity:1}
+.banner h2 svg{vertical-align:-5px}
+@media (orientation:landscape) and (max-height:520px){.hb{min-height:46px;flex-direction:row;gap:8px}main.playm{padding-bottom:74px}body.playing #snd,body.playing #toast{bottom:68px}.banner .timer{font-size:38px!important}.banner h2{font-size:22px;margin:0}.banner p{font-size:13px;margin:2px 0!important}}
 .cols{display:grid;gap:12px;align-items:start}
 @media (orientation:landscape) and (min-width:640px){
  main{max-width:1100px;padding:10px 16px 24px}
@@ -589,7 +611,7 @@ V.home=()=>`<div class="hero"><h1>Motim a bordo</h1><p>Todos na mesma mesa, cada
  <button id="b-new" ${S.dbs!=='ok'?'disabled':''}>Criar sala</button>
  <button class="alt" id="b-join" ${S.dbs!=='ok'?'disabled':''}>Entrar numa sala</button>
  <button class="ghost" id="b-rules">Como jogar</button>
- <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p><p class="muted" style="font-size:12px;opacity:.6">Versão 10</p></main>`;
+ <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p><p class="muted" style="font-size:12px;opacity:.6">Versão 11</p></main>`;
 const dbNote=()=>S.dbs==='none'?'<div class="warn"><b>Sem conexão.</b><br>Não consegui carregar a parte de rede do jogo. Verifique a internet e recarregue a página.</div>':'';
 V.form=()=>{const c=S.form==='create';return`<main class="stack"><div class="top"><h2>${c?'Criar sala':'Entrar'}</h2><button class="ghost" data-go="home">Voltar</button></div>
 ${c?'':`<div><label for="code">Código da sala</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••" value="${esc(PRECODE)}"></div>`}
@@ -599,7 +621,7 @@ V.rules=()=>`<main class="stack rules"><div class="top"><h2>Como jogar</h2><butt
 <div class="card"><h3>Antes</h3><p>Quem cria a sala vira o anfitrião: o celular dele comanda a partida, então ele deve ficar com esta página aberta e a tela ligada. Os outros abrem o mesmo link e entram com o código de 4 letras. O celular do anfitrião comanda a partida: se ele fechar a página ou bloquear a tela, a partida pausa até ele voltar.</p>
 <h3>Papéis</h3>${Object.values(ROLES).map(r=>`<p><b style="color:${r.c}">${r.n}.</b> ${r.d}</p>`).join('')}
 <h3>O navio</h3><p>O navio tem 8 salas: Gávea, Timão, Convés, Proa, Cabine, Cozinha, Paiol e Porão. Toque numa sala vizinha no mapa para andar. São 16 tarefas, duas em cada sala, com 9 tipos de minijogo (segurar, ordem dos números, rumo da bússola, balde, puxar a rede, sinais de bandeira, parar na faixa, contar e esfregar). Cada tarefa fica numa sala, e você vê quem está na mesma sala que você. Todo mundo começa no Convés, e volta para lá depois de cada reunião.</p>
-<h3>Na viagem</h3><p>Quando tem alguém na sua sala, aparece o botão <b>⚔ Agir</b> para todo mundo. Para o amotinado ele ataca; para quem tem poder (Vigia, Médico, Imediato, Cozinheiro) ele usa o poder; para os outros é só um aceno. Assim ninguém descobre seu papel só de olhar o botão.</p><p>Todos ficam na mesa mexendo no celular ao mesmo tempo, andando pelo navio e fazendo minitarefas. Amotinados só atacam quem está na mesma sala, e quem mais estiver ali vê o ataque. Amotinados também usam escotilhas secretas entre Cabine, Proa e Porão. Quem é atacado recebe um aviso secreto e fica quieto.</p><p><b>Sabotagens:</b> uma de cada vez, com recarga dividida entre os amotinados. Quatro delas afundam o navio se ninguém resolver a tempo, e aí os amotinados vencem:</p><p>• <b>Rombo no casco:</b> duas pessoas diferentes precisam ir ao Porão tapar.<br>• <b>Leme travado:</b> uma pessoa no Timão e outra na Proa precisam destravar.<br>• <b>Fogo no Paiol:</b> alguém enche um balde no Porão e joga a água no Paiol.<br>• <b>Âncora solta:</b> alguém vai à Proa girar o cabrestante. É pesado e demora o dobro.</p><p>As outras atrapalham sem afundar:</p><p>• <b>Neblina:</b> tarefas e pessoas somem de vista até alguém acender a lanterna na Gávea.<br>• <b>Portas trancadas:</b> a sala onde o amotinado está fica trancada por 25 segundos. Ninguém entra nem sai.<br>• <b>Ratos na despensa:</b> ninguém faz tarefas até alguém armar a ratoeira na Cozinha.<br>• <b>Badalo roubado:</b> ninguém reporta corpos até alguém consertar o sino no Convés.<br>• <b>Tempestade:</b> andar de sala em sala demora 3 segundos até alguém segurar o leme no Timão.</p><p>Durante uma sabotagem ninguém toca o sino.</p><p><b>Corpos:</b> o corpo fica na sala do ataque. Quem passar por lá pode reportar e chamar uma reunião. Se ninguém achar, depois de uns 2 minutos o navio chama a reunião sozinho. <b>Sino:</b> fica no Convés; cada um pode tocar uma vez por partida.</p>
+<h3>Na viagem</h3><p>Na barra de baixo ficam três botões: <b>Papel</b> (abre seu cartão com as ações e anotações), <b>Agir</b> e <b>Sino</b>. Quando tem alguém na sua sala, o <b>Agir</b> acende para todo mundo. Para o amotinado ele ataca; para quem tem poder (Vigia, Médico, Imediato, Cozinheiro) ele usa o poder; para os outros é só um aceno. Assim ninguém descobre seu papel só de olhar o botão.</p><p>Todos ficam na mesa mexendo no celular ao mesmo tempo, andando pelo navio e fazendo minitarefas. Amotinados só atacam quem está na mesma sala, e quem mais estiver ali vê o ataque. Amotinados também usam escotilhas secretas entre Cabine, Proa e Porão. Quem é atacado recebe um aviso secreto e fica quieto.</p><p><b>Sabotagens:</b> uma de cada vez, com recarga dividida entre os amotinados. Quatro delas afundam o navio se ninguém resolver a tempo, e aí os amotinados vencem:</p><p>• <b>Rombo no casco:</b> duas pessoas diferentes precisam ir ao Porão tapar.<br>• <b>Leme travado:</b> uma pessoa no Timão e outra na Proa precisam destravar.<br>• <b>Fogo no Paiol:</b> alguém enche um balde no Porão e joga a água no Paiol.<br>• <b>Âncora solta:</b> alguém vai à Proa girar o cabrestante. É pesado e demora o dobro.</p><p>As outras atrapalham sem afundar:</p><p>• <b>Neblina:</b> tarefas e pessoas somem de vista até alguém acender a lanterna na Gávea.<br>• <b>Portas trancadas:</b> a sala onde o amotinado está fica trancada por 25 segundos. Ninguém entra nem sai.<br>• <b>Ratos na despensa:</b> ninguém faz tarefas até alguém armar a ratoeira na Cozinha.<br>• <b>Badalo roubado:</b> ninguém reporta corpos até alguém consertar o sino no Convés.<br>• <b>Tempestade:</b> andar de sala em sala demora 3 segundos até alguém segurar o leme no Timão.</p><p>Durante uma sabotagem ninguém toca o sino.</p><p><b>Corpos:</b> o corpo fica na sala do ataque. Quem passar por lá pode reportar e chamar uma reunião. Se ninguém achar, depois de uns 2 minutos o navio chama a reunião sozinho. <b>Sino:</b> fica no Convés; cada um pode tocar uma vez por partida.</p>
 <p><b>Som:</b> o botão redondo no canto liga e desliga os sons. Ações secretas (atacar, espiar, proteger, prender, escotilhas) não fazem nenhum som diferente, para ninguém na mesa ouvir.</p>
 <h3>Mais coisas a bordo</h3><p><b>Pistas:</b> quem reporta um corpo pode encontrar uma pista sobre o atacante (pegadas ou um fio de pano). <b>Tarefas em dupla:</b> Içar a vela e Carregar o canhão só funcionam com outra pessoa na sala. <b>Luneta da Gávea:</b> quem está na Gávea pode ver o navio todo por 6 segundos, com recarga. <b>Modo rápido</b> e <b>Narrador</b> ficam no saguão do anfitrião.</p>
 <p><b>Diário de bordo:</b> no Timão dá para ver quem entrou em cada sala nos últimos 30 segundos. <b>Álibis:</b> quem fica 20 segundos seguidos na mesma sala com alguém aparece junto na reunião. <b>Amotinados</b> podem arrastar um corpo para a sala vizinha e fazer um barulho falso em outra sala, uma vez de cada por rodada. <b>Fantasmas</b> podem assombrar uma vez e congelar alguém por 3 segundos.</p><p><b>Eventos do mar:</b> de tempos em tempos vem uma onda gigante que joga cada um numa sala, um baú de tesouro (dá um poder para quem abrir primeiro) ou um navio inimigo (três pessoas no Paiol disparam os canhões; se falharem, os amotinados recarregam as facas). <b>Fome</b> e <b>votos secretos</b> são opções do saguão. Vitórias entram no placar da noite e liberam acessórios para o seu pirata.</p>
@@ -636,19 +658,18 @@ ${[['dis','Disfarçado','engana a luneta e a prisão'],['ven','Envenenador','o a
 <p class="muted">Você é o anfitrião: deixe esta página aberta e a tela ligada durante a partida.</p>`
 :`<p class="muted" style="text-align:center">Esperando ${esc(nm(s.host))} zarpar…</p>`}</main>`};
 P.play=()=>{const s=S.sala,pv=S.priv,dead=pv?.dead,[d,t]=s.prog||[0,1],sb=s.sab,SB=sb&&SABS[sb.k],fog=sb?.k==='neblina',fixed=sb&&S.mine?.fix?.s===sb.id;
- return`<main class="stack"><div class="top">${chip(pid)}<button class="ghost" id="b-leave">Sair</button></div>
-${sb?`<div class="banner"><h2>${SB.n}!</h2><p style="margin:4px 0">${SB.d}</p><div class="timer" style="color:#fff;font-size:56px" data-ends="${sb.ends}"></div>
+ const bodyIds=(s.bodies||[]).map(b=>b.id),hereN=fog?0:s.order.filter(i=>i!==pid&&aliveP(i)&&!bodyIds.includes(i)&&!((S.pl[i]?.bar?.u||0)>Date.now())&&S.pl[i]?.loc===S.mine?.loc&&S.pl[i]?.round===S.mine?.round).length,bellDis=dead||S.mine?.bell===s.g||sb||S.mine?.loc!=='conves';
+ return`<main class="stack playm"><div class="hudtop">${chip(pid)}<span class="pill">${ic(AI.pin,16)}${ROOMS[S.mine?.loc||'conves'].n}</span><button class="ghost" id="b-leave">Sair</button></div>
+${sb?`<div class="banner"><h2>${ic(SICO[sb.k]||AI.sab,28)} ${SB.n}!</h2><p style="margin:4px 0">${SB.d}</p><div class="timer" style="color:#fff;font-size:56px" data-ends="${sb.ends}"></div>
 ${sabBox(sb,SB,dead,fixed)}</div>`:''}
-${fog?'':`<div><div class="row" style="justify-content:space-between"><b>Tarefas da tripulação</b><span class="muted" style="flex:none">${d} de ${t}</span></div><div class="bar"><i style="width:${Math.round(d/t*100)}%"></i></div></div>`}
+${fog?'':`<div class="prog"><span>Tarefas da tripulação</span><div class="bar"><i style="width:${Math.round(d/t*100)}%"></i></div><b>${d}/${t}</b></div>`}
 <div class="cols"><div class="stack">${mapCard()}</div><div class="stack">
 ${hungry()?'<div class="banner"><b>Você está com fome!</b> Anda devagar até comer na Cozinha.</div>':s.cfg.fome&&!dead&&S.fedT&&Date.now()-S.fedT>100000?'<div class="card"><b>A fome está chegando…</b> Passe na Cozinha logo.</div>':''}
 ${dead?`<div class="banner sea"><b>Você é um fantasma.</b> Não fale nem vote. ${HON.includes(pv.role)?'Suas tarefas ainda ajudam a tripulação.':''}</div>`:''}
-<div class="reveal" id="rv" role="button" tabindex="0" aria-label="Segure para ver seu papel">${cover()}</div>
-<button class="ghost" id="b-keep" style="min-height:40px;font-size:14px">${S.keep?'Esconder o papel':'Deixar o papel aberto'}</button>
-<h3>Tarefas</h3>
+<h3 style="margin:4px 0 0">Suas tarefas <small class="muted">${pv?(S.mine?.done||[]).length+' de '+pv.tasks.length:''}</small></h3>
 ${fog?'<div class="card" style="text-align:center;background:#9aa7ad;color:#1d2a30;border-color:#7d8a90"><h3>Neblina</h3><p style="margin:4px 0 0">Não dá para enxergar nada. Acendam a lanterna!</p></div>':pv?pv.tasks.map((ti,i)=>{const ok=(S.mine?.done||[]).includes(i),r=TASKS[ti][2],h=S.mine?.loc===r;return`<div class="task"><div class="tx"><b>${TASKS[ti][1]}</b><span class="muted">${ROOMS[r].n}${TASKS[ti][3]?' · em dupla':''}</span></div>${ok?'<span class="ok">Feita</span>':h&&sb?.k==='ratos'?'<button class="alt" disabled>Ratos!</button>':h?`<button data-task="${i}">Fazer</button>`:`<button class="ghost" data-goto="${r}">Ir</button>`}</div>`}).join(''):'<p class="muted">Recebendo suas ordens…</p>'}
-<button class="alt" id="b-bell" ${dead||S.mine?.bell===s.g||sb||S.mine?.loc!=='conves'?'disabled':''}>${S.mine?.bell===s.g?'Sino já usado':S.mine?.loc!=='conves'?'O sino fica no Convés':'Tocar o sino (1 vez por partida)'}</button>
-</div></div></main>`};
+</div></div>
+<nav class="hudbar"><button class="hb" data-fn="role">${ic(AI.role,26)}<span>Papel</span></button><button class="hb red" data-fn="agir" ${dead||!hereN?'disabled':''}>${ic(AI.agir,26)}<span>Agir</span></button><button class="hb" id="b-bell" ${bellDis?'disabled':''}>${ic(AI.bell,26)}<span>${S.mine?.bell===s.g?'Sino usado':S.mine?.loc!=='conves'?'Sino (Convés)':'Sino'}</span></button></nav></main>`};
 function mapCard(){const s=S.sala,loc=S.mine?.loc||'conves',dead=S.priv?.dead,fog=s.sab?.k==='neblina',adj=dead?Object.keys(ROOMS).filter(r=>r!==loc):ADJ[loc];
  const bodyIds=(s.bodies||[]).map(b=>b.id),here=fog?[]:s.order.filter(i=>i!==pid&&aliveP(i)&&!((S.pl[i]?.bar?.u||0)>Date.now())&&!bodyIds.includes(i)&&S.pl[i]?.loc===loc&&S.pl[i]?.round===S.mine?.round),bodies=fog?[]:(s.bodies||[]).filter(b=>b.room===loc&&b.id!==pid);
  const inBar=i=>i!==pid&&(S.pl[i]?.bar?.u||0)>Date.now(),spying=Date.now()<(S.lunU||0)&&!dead&&!fog;
@@ -659,12 +680,12 @@ function mapCard(){const s=S.sala,loc=S.mine?.loc||'conves',dead=S.priv?.dead,fo
   return sh.map(i=>{const o=pin(i,x,y,z);x+=z+1;return o}).join('')+(L.length>sh.length?`<circle cx="${x+z/2}" cy="${y+z/2}" r="${z/2}" fill="#0b2a3a"/><text x="${x+z/2}" y="${y+z/2+4}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="Nunito,sans-serif">+${L.length-sh.length}</text>`:'')};
  const svg=`<svg viewBox="0 0 356 208" style="width:100%;display:block" role="group" aria-label="Mapa do navio"><defs><clipPath id="pc"><circle cx="32" cy="32" r="32"/></clipPath></defs><path d="M14 42H300L350 75L300 108L270 206H82L34 160L14 108Z" fill="#6b3d1f"/><path d="M180 38V46" stroke="#3b2414" stroke-width="6"/>${Object.entries(ROOMS).map(([k,r])=>{const sb=s.sab,lock=(sb?.k==='portas'&&sb.room===k)||locked(k),burn=sb?.k==='fogo'&&k==='paiol',cur=k===loc,can=adj.includes(k)&&(dead||!((sb?.k==='portas'&&(lock||loc===sb.room))||lock||locked(loc)));return`<g ${can?`data-room="${k}" role="button" tabindex="0" aria-label="Ir para ${r.n}" style="cursor:pointer"`:''}><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="7" fill="${cur?'#e8b43a':burn?'#c8572d':can?'#1d6a80':'#3b5560'}" stroke="${lock?'#ff6b5e':cur?'#fff':can?'#9fd3e0':'#2a3d45'}" stroke-width="${lock?4:cur?3:1.5}" ${lock?'stroke-dasharray="6 4"':''}/><text x="${r.x+r.w/2}" y="${inRoom[k]?r.y+13:r.y+r.h/2+5}" text-anchor="middle" font-size="${inRoom[k]?11:13}" font-weight="800" fill="${cur?'#2a1d10':can?'#fff':'#9fb2b9'}" font-family="Nunito,sans-serif">${r.n}</text>${pins(k,r)}</g>`}).join('')}</svg>`;
  return`<div class="card stack" style="padding:12px">${svg}
- <div class="row" style="justify-content:space-between;flex-wrap:wrap"><b style="flex:none">Você está ${em(loc)}</b><span class="muted" style="flex:none">${dead?'Fantasmas atravessam paredes':'Toque numa sala vizinha'}</span></div>
+ <small class="muted">${dead?'Fantasmas atravessam paredes: toque em qualquer sala.':'Toque numa sala vizinha para andar.'}</small>
  ${loc==='timao'&&!dead&&!fog?'<button class="alt" data-fn="diario">Ler o diário de bordo (quem passou por onde)</button>':''}
  ${s.ev?.k==='bau'&&Date.now()<s.ev.until&&!dead?(s.ev.got?(loc===s.ev.room?'<p class="muted" style="margin:0">O baú já foi aberto por alguém.</p>':''):loc===s.ev.room?'<button data-fn="chest">Abrir o baú de tesouro!</button>':`<p style="margin:0"><b>Baú de tesouro ${em(s.ev.room)}!</b></p>`):''}
  ${S.priv?.role==='buc'&&!dead&&S.priv.coinR===loc?'<button class="alt" data-fn="coin">Pegar a moeda escondida</button>':''}
  ${loc==='gavea'&&!dead&&!fog?`<button class="alt" id="b-lun">${spying?'Olhando o navio todo…':'Olhar pela luneta (vê o navio todo por 6 s)'}</button>`:''}
- ${fog?'<p class="muted" style="margin:0">Neblina: não dá para ver quem está aqui.</p>':`<div><small>Aqui com você:</small> <div class="chips">${here.map(i=>chip(i)).join('')||'<span class="muted">ninguém</span>'}</div>${!dead&&S.priv&&here.length?'<button data-fn="agir" style="margin-top:10px">⚔ Agir</button>':''}</div>`}
+ ${fog?'<p class="muted" style="margin:0">Neblina: não dá para ver quem está aqui.</p>':`<div><small>Aqui com você:</small> <div class="chips">${here.map(i=>chip(i)).join('')||'<span class="muted">ninguém</span>'}</div></div>`}
  ${bodies.map(b=>`<div class="banner" style="padding:12px"><b>Corpo de ${esc(nm(b.id))}!</b>${dead?'':s.sab?.k==='badalo'?'<button class="alt" disabled style="margin-top:8px">Sem badalo: não dá para reportar</button>':`<button class="alt" data-report="${b.id}" style="margin-top:8px">Reportar corpo</button>`}</div>`).join('')}</div>`}
 function sabBox(sb,SB,dead,fixed){const loc=S.mine?.loc,rs=sabRooms(SB),got=sb.got||[];
  if(sb.k==='portas')return`<p style="margin:0"><b>Trancada: ${ROOMS[sb.room]?.n||''}</b>${loc===sb.room&&!dead?'<br>Você está preso aqui dentro!':''}</p>`;
@@ -680,6 +701,39 @@ function sabBox(sb,SB,dead,fixed){const loc=S.mine?.loc,rs=sabRooms(SB),got=sb.g
  if(rs.includes(loc))return h+(got.includes(loc)?'<p style="margin:0"><b>Esta ponta já está segura. Falta a outra!</b></p>':`<button class="alt" id="b-fix">${SB.fix}</button>`);
  return h+`<p style="margin:0"><b>Corra para: ${rs.filter(r=>!got.includes(r)).map(r=>ROOMS[r].n).join(' ou ')}!</b></p>`}
 const cover=()=>'<div class="face"><h3>Segure para ver seu papel</h3><span>Esconda a tela dos outros</span></div>';
+const ic=(p,z=24)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const SICO={rombo:'<path d="M3 13h18l-3 6H6z"/><path d="M12 3c2 3 3 4.5 3 6a3 3 0 0 1-6 0c0-1.5 1-3 3-6z"/>',
+ leme:'<circle cx="11" cy="11" r="5"/><path d="M11 3v16M3 11h16M5.5 5.5l11 11M16.5 5.5l-11 11"/><rect x="15" y="16" width="7" height="6" rx="1" fill="currentColor"/>',
+ fogo:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 3 0-3-1-5 0-8z"/>',
+ neblina:'<path d="M8 5h8M4 9h14M6 13h14M3 17h12M9 21h8"/>',
+ ancora:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4 14a8 8 0 0 0 16 0"/>',
+ ratos:'<path d="M3 17c0-5 4-8 9-8s8 3 8 6-2 3-5 3H5"/><circle cx="16" cy="9" r="2"/><circle cx="18" cy="14" r=".6" fill="currentColor"/><path d="M5 18c-2 0-3 2-1 3"/>',
+ badalo:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4M3 3l18 18"/>',
+ tempestade:'<path d="M7 14a4 4 0 0 1 0-8 5 5 0 0 1 9.5-1A4 4 0 0 1 17 14z"/><path d="M12 12l-2 5h3l-2 5"/>',
+ portas:'<path d="M6 21V4h10v17M3 21h17"/><rect x="11" y="11" width="7" height="6" rx="1" fill="currentColor"/>',
+ inimigo:'<path d="M3 15h18l-3 5H6zM12 15V4l6 6h-6"/><circle cx="7" cy="12" r="1.5"/>'};
+const SROOM={rombo:'2 pessoas no Porão',leme:'Timão + Proa',fogo:'balde: Porão → Paiol',neblina:'lanterna na Gávea',ancora:'Proa',ratos:'Cozinha',badalo:'Convés',tempestade:'Timão',portas:'a sala onde você está'};
+const AI={kill:'<path d="M14 4l6-1-1 6-9 9-5-5z"/><path d="M7 14l-4 4 3 3 4-4"/>',
+ ven:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7 15h10"/>',
+ sab:'<path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.3 4 3 5v3h8v-3c1.7-1 3-2.5 3-5a7 7 0 0 0-7-7z"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><circle cx="15" cy="10" r="1.6" fill="currentColor"/><path d="M10 18v3M14 18v3"/>',
+ hatch:'<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 12h16M9 9h6"/>',
+ drag:'<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 5a1.5 1.5 0 0 1 3 0v6M14 7a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-12 0v-3a1.5 1.5 0 0 1 3 0"/>',
+ noise:'<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
+ barrel:'<rect x="6" y="3" width="12" height="18" rx="5"/><path d="M6 9h12M6 15h12"/>',
+ hide:'<path d="M3 16c3-3 6 3 9 0s6 3 9 0M3 21c3-3 6 3 9 0s6 3 9 0"/><path d="M12 3v8M9 8l3 3 3-3"/>',
+ spy:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ heal:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+ arrest:'<rect x="2" y="9" width="10" height="6" rx="3"/><rect x="12" y="9" width="10" height="6" rx="3"/>',
+ grog:'<path d="M5 8h10v12H5zM15 11h3v6h-3"/><path d="M5 8c0-2 2-3 5-3s5 1 5 3"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ boo:'<path d="M6 20V10a6 6 0 0 1 12 0v10l-2-2-2 2-2-2-2 2-2-2z"/><circle cx="10" cy="11" r="1" fill="currentColor"/><circle cx="14" cy="11" r="1" fill="currentColor"/>',
+ role:'<path d="M3 6c3 1 6 1 9 0s6-1 9 0c0 7-4 12-9 12S3 13 3 6z"/><circle cx="8.5" cy="10" r="1.5" fill="currentColor"/><circle cx="15.5" cy="10" r="1.5" fill="currentColor"/>',
+ bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4M12 3v2"/>',
+ agir:'<path d="M4 4l10 10M20 4L10 14M14 14l3 3M10 14l-3 3M16 20l3-3M8 20l-3-3"/>',
+ pin:'<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>'};
+function openRole(){if(S.sala?.phase!=='play'){close();return}S.roleSig=JSON.stringify([S.priv,S.mine?.loc,S.mine?.bar]);
+ $('mbox').innerHTML=`<div class="stack"><div class="top"><h2>Seu papel</h2><button class="ghost" id="x">Fechar</button></div>${roleCard()}</div>`;$('modal').hidden=false;$('modal').dataset.keep='';$('x').onclick=close;
+ const r=$('mbox');r.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));r.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>FN[b.dataset.fn]?.());r.querySelectorAll('[data-barrel]').forEach(b=>b.onclick=()=>{barrel();openRole()});tickUI()}
 function deathScene(id,how,who){const inner=pirSVG(avIdx(id)).replace(/^<svg[^>]*>|<\/svg>$/g,''),uid='k'+Math.random().toString(36).slice(2,7);
  const A=(n,d,del,o='50% 100%')=>`style="transform-box:fill-box;transform-origin:${o};animation:${n} ${d}s ${del}s ease-in both"`;
  const sea=how==='preso'||how==='erro'||how==='vote';
@@ -697,29 +751,35 @@ function showReveal(p){const rk=p.sub||p.role,R=ROLES[rk];if(!R)return;
  <p style="margin:0;font-size:14px">${R.d}</p><button id="x">Entendi</button></div>`;
  $('modal').hidden=false;$('modal').dataset.keep='1';$('x').onclick=close;play('start');buzz([60,60,120])}
 function say(t){try{if(!isHost()||!S.sala?.cfg?.nar||!SND.on||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=1.05;const v=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
-function roleCard(){const p=S.priv;if(!p)return'<div class="face"><p>Recebendo seu papel…</p></div>';const rk=p.sub||p.role,R=ROLES[rk];
- return`<div class="face">${p.dead?ICO.ghost:ICO[rk]}<h2 style="color:${R.c}">${R.n}</h2><div class="muted">${R.t}${p.dead?' · fantasma':''}</div><p style="margin:0">${R.d}</p>
- ${p.role==='mut'&&p.mates.length?`<div><b>Parceiros:</b> <div class="chips" style="justify-content:center">${p.mates.map(m=>chip(m)).join('')}</div></div>`:''}
- ${p.role==='mut'&&!p.dead?`<button data-act="kill" data-cd="${p.cd}" data-lbl="${p.sub==='ven'?'Envenenar':'Atacar'}">${p.sub==='ven'?'Envenenar':'Atacar'}</button>`:''}
- ${p.sub==='cov'&&!p.dead?`<button class="alt" data-act="hide" ${p.hideLeft>0?'':'disabled'}>Jogar corpo no mar (${p.hideLeft} restantes)</button>`:''}
- ${(p.poisoned||[]).map(i=>`<small>Veneno agindo em <b>${esc(nm(i))}</b>…</small>`).join('')}
- ${p.role==='mut'&&!p.dead&&HATCH.includes(S.mine?.loc)?`<div style="width:100%"><small>Escotilha secreta:</small><div class="row">${HATCH.filter(h=>h!==S.mine.loc).map(h=>`<button class="ghost" data-hatch="${h}">${ROOMS[h].n}</button>`).join('')}</div></div>`:''}
- ${p.role==='mut'?`<div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px">${Object.entries(SABS).filter(([k,v])=>!v.ev).map(([k,v])=>`<button class="alt" data-sab="${k}" data-nm="${v.n}" style="font-size:14px;padding:8px 6px">${v.n}</button>`).join('')}</div><small class="muted">Portas trancadas fecha a sala onde você está. Sabotagens dividem uma recarga entre os amotinados${p.dead?'. Fantasmas também sabotam':''}.</small>`:''}
- ${p.role==='coz'&&!p.dead?(p.cozLeft>0?`<button data-act="grog">Servir grogue da verdade (1 vez)</button>`:'<small>Você já serviu seu grogue.</small>'):''}
- ${(p.cozr||[]).map(x=>`<small>Grogue: ${esc(nm(x[0]))} ${x[1]?'<b style="color:#c8372d">é amotinado</b>':'não é amotinado'}</small>`).join('')}
- ${p.gru?`<small><b>Na última reunião:</b> ${Object.entries(p.gru.locs).map(([i,r])=>esc(nm(i))+' '+em(r)).join(' · ')}</small>`:''}
- ${p.role==='mut'&&!p.dead?`<div class="row" style="width:100%"><button class="ghost" data-fn="drag" ${p.dragOk?'':'disabled'}>Arrastar corpo</button><button class="ghost" data-fn="noise" ${p.noiseOk?'':'disabled'}>Barulho falso</button></div><small class="muted">Arrastar e barulho: 1 vez de cada por rodada.</small>`:''}
- ${p.role==='cnt'&&!p.dead?(p.cntLeft>0?`<button data-fn="lock">Trancar esta sala por 20 s (1 vez)</button>`:'<small>Você já usou a tranca.</small>'):''}
- ${p.role==='buc'?`<small><b>Moedas: ${p.coins} de 3.</b> ${p.coinR?'A próxima está '+em(p.coinR)+'.':'Agora sobreviva até o fim!'}</small>`:''}
- ${p.role!=='vig'&&p.chestSpy>0&&!p.dead?'<button data-act="spy">Usar a luneta mágica do baú</button>':''}
- ${p.dead&&p.booLeft?'<button class="alt" data-act="boo">Assombrar alguém (1 vez)</button><small class="muted">Congela uma pessoa da sua sala por 3 segundos.</small>':''}
- ${p.sub==='con'&&!p.dead?`<button class="alt" data-barrel="1">${(S.mine?.bar?.u||0)>Date.now()?'Dentro do barril…':'Esconder no barril (15 s)'}</button>`:''}
- ${p.role==='vig'&&!p.dead?`<button data-act="spy" ${p.spyLeft<=0?'disabled':''}>Espiar alguém (${p.spyLeft} restantes)</button>`:''}
- ${p.role==='med'&&!p.dead?(p.healUsed?`<small>Protegendo <b>${esc(nm(p.healT))}</b> até a próxima reunião.</small>`:`<button data-act="heal">Proteger alguém</button>`):''}
- ${p.role==='ime'&&!p.dead?(p.arrestLeft>0?`<button data-act="arrest">Prender alguém (1 vez)</button>`:'<small>Você já usou sua prisão.</small>'):''}
- ${(p.capv||[]).map(([i,r])=>`<small>${esc(nm(i))} era <b style="color:${ROLES[r].c}">${ROLES[r].n}</b></small>`).join('')}
- ${(p.wit||[]).map(x=>`<small>Você viu ${esc(nm(x[0]))} atacar ${esc(nm(x[1]))} ${em(x[2])}</small>`).join('')}
- ${(p.spy||[]).map(x=>`<small>${esc(nm(x[0]))}: ${x[1]?'<b style="color:#c8372d">amotinado</b>':'não é amotinado'}</small>`).join('')}</div>`}
+function roleCard(){const p=S.priv;if(!p)return'<p>Recebendo seu papel…</p>';const rk=p.sub||p.role,R=ROLES[rk],al=!p.dead,mut=p.role==='mut';
+ const T=(attr,icon,label,sub,dis,cls='')=>`<button class="tile ${cls}" ${attr} ${dis?'disabled':''}>${ic(icon,28)}<b>${label}</b>${sub!=null?`<small class="cdl">${sub}</small>`:''}</button>`;
+ const A=[];
+ if(mut&&al)A.push(T(`data-act="kill" data-cd="${p.cd}"`,p.sub==='ven'?AI.ven:AI.kill,p.sub==='ven'?'Envenenar':'Atacar','',false,'red'));
+ if(mut)A.push(T('data-fn="sabmenu" data-sabmain="1"',AI.sab,'Sabotar','',false,'red'));
+ if(mut&&al&&HATCH.includes(S.mine?.loc))A.push(T('data-fn="hatch"',AI.hatch,'Escotilha','passagem secreta'));
+ if(mut&&al)A.push(T('data-fn="drag"',AI.drag,'Arrastar corpo',p.dragOk?'1 por rodada':'já usado',!p.dragOk));
+ if(mut&&al)A.push(T('data-fn="noise"',AI.noise,'Barulho falso',p.noiseOk?'1 por rodada':'já usado',!p.noiseOk));
+ if(p.sub==='cov'&&al)A.push(T('data-act="hide"',AI.hide,'Corpo ao mar',p.hideLeft+' restantes',p.hideLeft<=0));
+ if(p.sub==='con'&&al){const inb=(S.mine?.bar?.u||0)>Date.now();A.push(T('data-barrel="1"',AI.barrel,inb?'No barril…':'Barril','15 s escondido',inb))}
+ if(p.role==='vig'&&al)A.push(T('data-act="spy"',AI.spy,'Espiar',p.spyLeft+' restantes',p.spyLeft<=0));
+ if(p.role==='med'&&al)A.push(T('data-act="heal"',AI.heal,p.healUsed?'Protegendo':'Proteger',p.healUsed?esc(nm(p.healT)):'1 por rodada',p.healUsed));
+ if(p.role==='ime'&&al)A.push(T('data-act="arrest"',AI.arrest,'Prender',p.arrestLeft>0?'1 vez, com risco':'já usado',p.arrestLeft<=0));
+ if(p.role==='coz'&&al)A.push(T('data-act="grog"',AI.grog,'Grogue',p.cozLeft>0?'1 vez':'já usado',p.cozLeft<=0));
+ if(p.role==='cnt'&&al)A.push(T('data-fn="lock"',AI.lock,'Trancar sala',p.cntLeft>0?'20 s, 1 vez':'já usado',p.cntLeft<=0));
+ if(p.role!=='vig'&&p.chestSpy>0&&al)A.push(T('data-act="spy"',AI.spy,'Luneta mágica','do baú'));
+ if(p.dead&&p.booLeft)A.push(T('data-act="boo"',AI.boo,'Assombrar','congela 3 s'));
+ const N=[...(p.poisoned||[]).map(i=>`Veneno agindo em <b>${esc(nm(i))}</b>…`),
+  ...(p.role==='buc'?[`<b>Moedas: ${p.coins} de 3.</b> ${p.coinR?'A próxima está '+em(p.coinR)+'.':'Agora sobreviva até o fim!'}`]:[]),
+  ...(p.wit||[]).map(x=>`Você viu <b>${esc(nm(x[0]))}</b> atacar ${esc(nm(x[1]))} ${em(x[2])}`),
+  ...(p.spy||[]).map(x=>`Luneta: ${esc(nm(x[0]))} ${x[1]?'<b style="color:#c8372d">é amotinado</b>':'não é amotinado'}`),
+  ...(p.cozr||[]).map(x=>`Grogue: ${esc(nm(x[0]))} ${x[1]?'<b style="color:#c8372d">é amotinado</b>':'não é amotinado'}`),
+  ...(p.capv||[]).map(([i,r])=>`${esc(nm(i))} era <b style="color:${ROLES[r].c}">${ROLES[r].n}</b>`),
+  ...(p.gru?[`<b>Na última reunião:</b> ${Object.entries(p.gru.locs).map(([i,r])=>esc(nm(i))+' '+em(r)).join(' · ')}`]:[])];
+ return`<div class="rolesheet stack"><div class="rhead">${p.dead?ICO.ghost:ICO[rk]}<div><h2 style="color:${R.c};margin:0">${R.n}</h2><div class="muted">${R.t}${p.dead?' · fantasma':''}</div></div></div>
+ <p class="rdesc">${R.d}</p>
+ ${mut&&p.mates.length?`<div><b>Parceiros:</b> <div class="chips">${p.mates.map(m=>chip(m)).join('')}</div></div>`:''}
+ ${A.length?`<h3>Ações</h3><div class="tiles">${A.join('')}</div>`:''}
+ ${N.length?`<h3>Anotações</h3><ul class="notes">${N.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
 P.meet=()=>{const s=S.sala,m=s.meet,alive=s.order.filter(aliveP),me=aliveP(pid),my=S.mine?.vote?.m===m.id?S.mine.vote.t:null;
  return`<main class="stack"><div class="banner"><h1>${m.reason==='bell'?'Sino!':'Corpo encontrado!'}</h1><p style="margin:4px 0 0">${m.reason==='bell'?esc(nm(m.caller))+' chamou uma reunião de emergência.':m.reason==='report'?esc(nm(m.caller))+' encontrou o corpo de '+esc(nm(m.body.id))+' '+em(m.body.room)+'.':'Alguém foi achado boiando ao lado do navio.'}</p></div>
 ${(m.lost||[]).length?`<div class="card stack"><b>Sumiram sem deixar rastro:</b><div class="chips">${m.lost.map(i=>chip(i,'dead')).join('')}</div></div>`:''}
@@ -755,7 +815,10 @@ function statsCard(s){const st=s.stats;if(!st)return'';const top=o=>{const e=Obj
 let holding=false;
 function render(){
  const m=$('modal');const keepModal=!m.hidden;
- app.innerHTML=V[S.v]();bind();if(!keepModal)m.hidden=true;tickUI()}
+ app.innerHTML=V[S.v]();bind();if(!keepModal)m.hidden=true;
+ document.body.classList.toggle('playing',!!app.querySelector('.hudbar'));
+ if(!m.hidden&&$('mbox').querySelector('.rolesheet')&&JSON.stringify([S.priv,S.mine?.loc,S.mine?.bar])!==S.roleSig)openRole();
+ tickUI()}
 function bind(){
  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setV(b.dataset.go));
  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
@@ -770,15 +833,7 @@ function bind(){
  on('b-start',async e=>{e.target.disabled=true;await hostStart()});
  on('b-again',newGame);
  on('b-quick',()=>{Object.assign(H.sala.cfg,{t:2,mt:60,cd:20,sc:30,rt:35});hput();toast('Modo rápido: 2 tarefas, reunião de 1 min e recargas curtas.')});
- const rv=$('rv');if(rv){
-  const show=()=>{holding=true;rv.classList.add('on');rv.innerHTML=roleCard();buzz(15);rv.querySelectorAll('[data-act]').forEach(b=>{b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();act(b.dataset.act)}});rv.querySelectorAll('[data-fn]').forEach(b=>{b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();FN[b.dataset.fn]?.()}});rv.querySelectorAll('[data-barrel]').forEach(b=>{b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();barrel()}});
-  rv.querySelectorAll('[data-hatch]').forEach(b=>{b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();move(b.dataset.hatch,true)}});
-  rv.querySelectorAll('[data-sab]').forEach(b=>{b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();sendAct({type:'sab',k:b.dataset.sab});toast('Sabotagem enviada…')}});tickUI()};
-  const hide=()=>{holding=false;if(S.keep)return;rv.classList.remove('on');rv.innerHTML=cover()};
-  rv.onpointerdown=show;rv.onpointerup=hide;rv.onpointerleave=hide;rv.onpointercancel=hide;rv.oncontextmenu=e=>e.preventDefault();
-  rv.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();show()}};rv.onkeyup=hide;
-  if(S.keep||holding)show()}
- on('b-keep',()=>{S.keep=!S.keep;render()});
+
  app.querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>task(+b.dataset.task));
  on('b-fix',fixSab);
  app.querySelectorAll('[data-fn]').forEach(b=>b.onclick=()=>FN[b.dataset.fn]?.());
@@ -804,6 +859,14 @@ const FN={
   if(p.role==='mut'){if(p.cd>Date.now()){toast('Você acena para quem está aqui.');return}return act('kill')}
   const m={vig:['spy',p.spyLeft>0],med:['heal',!p.healUsed],ime:['arrest',p.arrestLeft>0],coz:['grog',p.cozLeft>0]}[p.role]||(p.chestSpy>0?['spy',1]:null);
   if(m&&m[1])return act(m[0]);toast('Você acena para quem está aqui.')},
+ role(){openRole()},
+ hatch(){const l=S.mine.loc;ask('Escotilha secreta','<p class="muted" style="margin:0 0 8px">Passe direto para:</p><div class="stack">'+HATCH.filter(h=>h!==l).map(h=>`<button class="alt" data-h="${h}">${ROOMS[h].n}</button>`).join('')+'</div>',[['Cancelar',null,'ghost']]);
+  $('mbox').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{close();move(b.dataset.h,true)})},
+ sabmenu(){const p=S.priv;$('mbox').innerHTML=`<div class="stack"><div class="top"><h2>Sabotar</h2><button class="ghost" id="sb-back">Voltar</button></div>
+  <div class="sabgrid">${Object.entries(SABS).filter(([k,v])=>!v.ev).map(([k,v])=>`<button class="sabt ${v.lose?'fatal':''}" data-sab="${k}" data-nm="${v.n}">${ic(SICO[k],32)}<b>${v.n}</b><small>${SROOM[k]||''}</small><small class="cdl"></small></button>`).join('')}</div>
+  <p class="muted" style="margin:0;font-size:13px">Borda vermelha: afunda o navio se ninguém resolver. Embaixo de cada uma está onde a tripulação conserta. Uma sabotagem por vez, com recarga dividida entre os amotinados${p?.dead?'. Fantasmas também sabotam':''}.</p></div>`;
+  $('modal').hidden=false;$('sb-back').onclick=openRole;
+  $('mbox').querySelectorAll('[data-sab]').forEach(b=>b.onclick=()=>{sendAct({type:'sab',k:b.dataset.sab});buzz(30);toast('Sabotagem enviada: '+b.dataset.nm);close()});tickUI()},
  coin(){sendAct({type:'coin'});toast('Pegando a moeda…')},
  chest(){if(frozen())return;sendAct({type:'chest'});toast('Abrindo o baú…')},
  diario(){const now=Date.now();if(now<(S.diaCd||0)){toast('O diário está sendo atualizado. Espere '+Math.ceil((S.diaCd-now)/1000)+' s.');return}S.diaCd=now+45000;play('click');
@@ -832,9 +895,10 @@ function tickUI(){const now=Date.now(),sa=S.sala;
  {const hb=Object.entries(S.pl||{}).filter(([i,p])=>(p?.bar?.u||0)>now).map(x=>x[0]).join()+'|'+hungry()+'|'+(sa?.ev?.k==='bau'&&now<sa.ev.until)+'|'+locked(sa?.lock?.room)+'|'+(S.fedT&&now-S.fedT>100000);if(hb!==(S.hb||'')){S.hb=hb;setTimeout(render,0)}}
  const endT=sa?.phase==='meet'?sa.meet?.ends:sa?.phase==='play'&&SABS[sa.sab?.k]?.lose?sa.sab.ends:0,left=Math.ceil((endT-now)/1000);
  if(endT&&left>0&&left<=(sa.phase==='meet'?5:10)&&SND.tk!==endT+':'+left){SND.tk=endT+':'+left;play('tick')}
- document.querySelectorAll('[data-sab]').forEach(b=>{const left=Math.ceil((((sa?.sabCd)||0)-now)/1000);const busy=!!sa?.sab||sa?.phase!=='play';b.disabled=busy||left>0;b.textContent=b.dataset.nm+(busy?'':left>0?` (${left}s)`:'')});
+ document.querySelectorAll('[data-sab]').forEach(b=>{const left=Math.ceil((((sa?.sabCd)||0)-now)/1000);const busy=!!sa?.sab||sa?.phase!=='play';b.disabled=busy||left>0;const c=b.querySelector('.cdl');if(c)c.textContent=busy?'já tem uma ativa':left>0?'recarga '+left+' s':'';else b.textContent=b.dataset.nm+(busy?'':left>0?` (${left}s)`:'')});
+ document.querySelectorAll('[data-sabmain]').forEach(b=>{const left=Math.ceil((((sa?.sabCd)||0)-now)/1000),c=b.querySelector('.cdl');if(c)c.textContent=sa?.sab?'em andamento':left>0?'recarga '+left+' s':'pronta'});
  document.querySelectorAll('[data-ends]').forEach(e=>{e.textContent=fmt(Math.max(0,Math.ceil((+e.dataset.ends-now)/1000)))});
- document.querySelectorAll('[data-cd]').forEach(b=>{const left=Math.ceil((+b.dataset.cd-now)/1000);b.disabled=left>0;b.textContent=left>0?`${b.dataset.lbl==='Envenenar'?'Veneno':'Faca'} recarregando… ${left}s`:(b.dataset.lbl||'Atacar')})}
+ document.querySelectorAll('[data-cd]').forEach(b=>{const left=Math.ceil((+b.dataset.cd-now)/1000);b.disabled=left>0;const c=b.querySelector('.cdl');if(c){c.textContent=left>0?'recarga '+left+' s':'pronto';return}b.textContent=left>0?`${b.dataset.lbl==='Envenenar'?'Veneno':'Faca'} recarregando… ${left}s`:(b.dataset.lbl||'Atacar')})}
 setInterval(tickUI,500);
 /* ================= modais ================= */
 function ask(t,body,btns){$('modal').dataset.keep='';$('mbox').innerHTML=`<div class="stack"><h2>${t}</h2><div>${body}</div>${btns.map((b,i)=>`<button class="${b[2]||''}" data-i="${i}">${b[0]}</button>`).join('')}</div>`;$('modal').hidden=false;
