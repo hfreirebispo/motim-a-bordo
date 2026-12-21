@@ -228,9 +228,14 @@ function netJoin(code){return new Promise(async(res,rej)=>{netClose();let c;try{
   else if(t===tP){pinged=true;NET.lastPing=Date.now();const sid=String(b);if(!first&&(!NET.ready||sid!==NET.sid))hi()}});
  c.on('connect',()=>{if(NET.cli===c&&!first)hi()});
  c.subscribe([tD,tP],{qos:1},()=>hi());
- const rehi=setInterval(()=>{if(first&&NET.cli===c)hi();else clearInterval(rehi)},3000);
+ const rehi=setInterval(()=>{if(first&&NET.cli===c)hi();else clearInterval(rehi)},2500);
  NET.wd=setInterval(()=>{if(NET.cli!==c)return;if(!first&&NET.ready&&Date.now()-NET.lastPing>9000){NET.ready=false;netEmit();render()}},1500);
- setTimeout(()=>fail({type:pinged?'net':'timeout'}),10000)})}
+ setTimeout(()=>fail({type:pinged?'net':'timeout'}),40000)})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!NET.cli)return;const c=NET.cli;if(!c.connected){try{c.reconnect()}catch(e){}}else if(NET.host){c.publish(TOP+NET.code+'/ping',NET.sid,{qos:0});pubAll(true)}else c.publish(TOP+NET.code+'/up',JSON.stringify({t:'hi',pid}),{qos:1})});
+const PRECODE=(new URLSearchParams(location.search).get('sala')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+async function shareSala(){const url=location.origin+location.pathname+'?sala='+S.code,text='Bora jogar Motim a bordo! Código da sala: '+S.code;
+ try{if(navigator.share){await navigator.share({title:'Motim a bordo',text,url});return}}catch(e){if(e?.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text+' '+url);toast('Convite copiado. Cole no grupo.')}catch(e){toast('Mande este link: '+url,6000)}}
 function netOpen(code){return LS.get('host:'+code)?netHost(code):netJoin(code)}
 const snap=path=>{const d=NET.store[path];return{exists:d!=null,data:()=>d==null?d:JSON.parse(JSON.stringify(d)),metadata:{fromCache:!NET.ready}}};
 const netSend=m=>{if(NET.host){hostSet(m.path,m.t==='set'?m.data:null);return Promise.resolve()}if(!NET.cli?.connected||!NET.ready)return Promise.reject({code:'unavailable'});NET.cli.publish(TOP+NET.code+'/up',JSON.stringify({...m,pid}),{qos:1});return Promise.resolve()};
@@ -315,7 +320,8 @@ async function createSala(name){
  await put(salaP(code),H.sala);
  await joinSala(code,name)}
 async function joinSala(code,name){
- if(NET.code!==code){try{await netOpen(code)}catch(e){toast(e?.type==='timeout'?'Não achei essa sala. Confira o código e veja se o anfitrião está com o jogo aberto na tela.':'Não consegui conectar. Verifique a internet.');return}}
+ const bg=$('b-go');if(bg)bg.textContent='Procurando a sala…';
+ if(NET.code!==code){try{await netOpen(code)}catch(e){if($('b-go'))$('b-go').textContent='Entrar';toast(e?.type==='timeout'?'Não achei a sala '+code+'. Confira o código e peça para quem criou a sala voltar para a tela do jogo.':'Não consegui conectar ao servidor do jogo. Verifique a internet ou troque entre Wi-Fi e 4G.',7000);return}}
  const s=await db.doc(salaP(code)).get();
  if(!s.exists){toast('Não achei essa sala. Confira o código.');return}
  await enterSala(code);
@@ -437,10 +443,10 @@ V.home=()=>`<div class="hero"><h1>Motim a bordo</h1><p>Todos na mesma mesa, cada
  <button id="b-new" ${S.dbs!=='ok'?'disabled':''}>Criar sala</button>
  <button class="alt" id="b-join" ${S.dbs!=='ok'?'disabled':''}>Entrar numa sala</button>
  <button class="ghost" id="b-rules">Como jogar</button>
- <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p></main>`;
+ <p class="muted">De 4 a 15 pessoas. Todos abrem este mesmo link no navegador do celular. Funciona no Wi-Fi ou no 4G, cada um na sua rede.</p><p class="muted" style="font-size:12px;opacity:.6">Versão 3</p></main>`;
 const dbNote=()=>S.dbs==='none'?'<div class="warn"><b>Sem conexão.</b><br>Não consegui carregar a parte de rede do jogo. Verifique a internet e recarregue a página.</div>':'';
 V.form=()=>{const c=S.form==='create';return`<main class="stack"><div class="top"><h2>${c?'Criar sala':'Entrar'}</h2><button class="ghost" data-go="home">Voltar</button></div>
-${c?'':`<div><label for="code">Código da sala</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••"></div>`}
+${c?'':`<div><label for="code">Código da sala</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••" value="${esc(PRECODE)}"></div>`}
 <div><label for="nm">Seu nome</label><input id="nm" maxlength="14" autocomplete="off" value="${esc(LS.get('name','')||'')}"></div>
 <button id="b-go">${c?'Criar e entrar':'Entrar'}</button></main>`};
 V.rules=()=>`<main class="stack rules"><div class="top"><h2>Como jogar</h2><button class="ghost" data-go="home">Voltar</button></div>
@@ -461,7 +467,7 @@ const P={};
 P.lobby=()=>{const s=S.sala,ids=lobbyList(),host=s.host===pid,c=s.cfg,me=S.mine&&S.pl[pid];
  const st=(k,l,step,min,max,unit='')=>`<div class="step"><span>${l}</span><span class="ctl"><button class="alt" data-cf="${k},${-step},${min},${max}" aria-label="Menos">−</button><b>${c[k]}${unit}</b><button class="alt" data-cf="${k},${step},${min},${max}" aria-label="Mais">+</button></span></div>`;
  return`<main class="stack"><div class="top"><h2>Saguão</h2><button class="ghost" id="b-leave">Sair</button></div>
-<div class="card" style="text-align:center"><div class="muted">Código da sala</div><div class="big">${esc(S.code)}</div><p class="muted" style="margin:0">Os amigos tocam em Entrar numa sala e digitam este código.</p></div>
+<div class="card" style="text-align:center"><div class="muted">Código da sala</div><div class="big">${esc(S.code)}</div><p class="muted" style="margin:0">Os amigos abrem o link, tocam em Entrar numa sala e digitam este código.</p><button id="b-share" class="ghost" style="margin-top:12px;width:100%">Convidar amigos</button>${NET.host?'<p class="muted" style="margin:10px 0 0"><b>Deixe esta tela aberta.</b> Depois de mandar o convite, volte para o jogo: com ele fechado no seu celular, ninguém consegue entrar.</p>':''}</div>
 <div class="card stack"><h3>A bordo (${ids.length})</h3><div class="chips">${ids.map(i=>chip(i)).join('')||'<span class="muted">Ninguém ainda.</span>'}</div>${me?'':'<p class="muted">Entrando…</p>'}</div>
 ${host?`<div class="card">${st('m','Amotinados',1,1,3)}${st('t','Tarefas por pessoa',1,2,8)}${st('mt','Tempo de reunião',30,60,300,'s')}${st('cd','Recarga do ataque',10,10,90,'s')}${st('sc','Recarga da sabotagem',15,30,180,'s')}${st('rt','Tempo para salvar o navio',5,20,90,'s')}
 ${[['vig','Vigia','espia se alguém é amotinado'],['med','Médico de bordo','protege uma pessoa por rodada'],['ime','Imediato','prende alguém uma vez, com risco'],['cap','Capelão','descobre o papel de quem morreu']].map(([k,l,d])=>`<label class="tog"><span>${l} <small>(${d})</small></span><input type="checkbox" data-ck="${k}" ${c[k]?'checked':''}></label>`).join('')}
@@ -547,7 +553,7 @@ function render(){
 function bind(){
  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setV(b.dataset.go));
  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
- on('b-new',()=>{S.form='create';setV('form')});on('b-join',()=>{S.form='join';setV('form')});on('b-rules',()=>setV('rules'));
+ on('b-new',()=>{S.form='create';setV('form')});on('b-join',()=>{S.form='join';setV('form')});on('b-rules',()=>setV('rules'));on('b-share',shareSala);
  on('b-go',async e=>{const n=$('nm').value.trim();if(!n){toast('Escreva seu nome.');return}LS.set('name',n);e.target.disabled=true;
   try{if(S.form==='create')await createSala(n);else{const c=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4){toast('O código tem 4 letras.');e.target.disabled=false;return}await joinSala(c,n)}}catch(err){dbFail(err)}if($('b-go'))$('b-go').disabled=false});
  on('b-leave',()=>ask('Sair da sala?',S.sala?.phase==='lobby'||!S.sala?'<p>Você sai do saguão.</p>':'<p>Se você sair no meio da partida, pode voltar entrando de novo com o mesmo código neste celular.</p>',[['Sair',async()=>{if(S.sala?.phase==='lobby'&&db&&S.code&&S.sala.host!==pid){try{await db.doc(jogP(S.code,pid)).delete()}catch(e){}}leave()}],['Ficar',null,'ghost']]));
@@ -646,7 +652,7 @@ function task(i){const ti=S.priv.tasks[i],d=TASKS[ti];
 window.claude?.hot?.snapshot?.(()=>({v:S.v==='sala'?'home':S.v,form:S.form}));
 function start(d){if(d?.v&&V[d.v]){S.v=d.v;S.form=d.form}render();
  if(!window.mqtt){S.dbs='none';render();return}
- db=NETDB;S.dbs='ok';render();const cur=LS.get('cur');
+ db=NETDB;S.dbs='ok';let cur=LS.get('cur');if(PRECODE&&PRECODE!==cur){cur=null;LS.del('cur');S.form='join';S.v='form'}render();
  if(cur)netOpen(cur).then(()=>enterSala(cur)).catch(()=>{LS.del('cur');toast('A sala anterior não está mais aberta.');render()})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
